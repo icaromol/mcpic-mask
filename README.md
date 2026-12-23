@@ -80,4 +80,4 @@ shotmask deals only with protecting confidential information in images. It is no
 
 ## License
 
-[MIT](LICENSE).
+[AGPL-3.0-or-later](LICENSE)

@@ -8,6 +8,9 @@ None open.
 
 ## Decided
 
+### D-021 — The MCP may receive the path of a local image; license is AGPL (2026-12-23)
+Direct from the maintainer. Supersedes the "never an image" part of D-006: the mcpic MCP runs on the user's machine, reads the file from a local path, writes the masked copy and returns its path. Nothing is sent over the network by the tool. The license changes from MIT (D-004) to AGPL-3.0-or-later for new versions. Affects SM-044.
+
 ### D-020 — Initial JS budget grows provisionally; split the chunk before more cover types
 Recorded 2026-12-07 from the orchestrator's plan; the maintainer can change it. The Initial JS limit (brotli) moved 46 kB, 46.8 kB, 47.5 kB (SM-030), 49.7 kB (SM-024), 50.8 kB (SM-031), each time with the measurement in the PR; the final budget belongs to SM-042. Before more cover types (SM-032 to SM-035) the initial chunk is split structurally (lazy `LandingPage`, separate editor chunk, `size-limit` glob adjusted to measure the real first load) instead of raising the limit again. A lazy panel alone does not help, because Vue and vue-i18n move to a shared chunk the `index-*` glob does not count. No scope is cut. Affects SM-032 to SM-035 and SM-042.
 

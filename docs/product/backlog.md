@@ -55,7 +55,7 @@ Load an image, mark a rectangle by hand, solid-box cover, export PNG.
 | SM-041 | "Review before sharing" notice and tested privacy text | ui + marketing | Idea | SM-024 |
 | SM-042 | Light/dark theme, keyboard shortcuts with focus, final JS budget | ui | Idea | Layer 3 |
 | SM-043 | Link from Blur My Image's "Blur is not redaction" section to shotmask. Merged in the Blur My Image repo (`255cece`, PR #69, BLU-644): the section links to `https://shotmask.vercel.app/` in `en` and `pt-BR` (D-008, D-013) | marketing | Done | SM-003, SM-049 |
-| SM-044 | MCP for rules and text only, never images (D-006) | server | Idea | Layers 1 to 3 working end to end |
+| SM-044 | MCP that takes a local image path (D-021), part of the single mcpic MCP | server | Idea | Layers 1 to 3 working end to end |
 | SM-045 | Analytics only on the hosted site, with true text | server + ui | Idea | SM-003 |
 | SM-046 | Dockerfile and portable Node entry. In v1 (D-018) | server | Idea | SM-003 |
 | SM-047 | Favicon set: copy the 7 files from `smask_logos/favicon/` into `public/` and declare the 6 head elements once in `index.html` (D-013). Merged to `main` (`df29b15`, PR #9) | ui | Done | SM-002 |
