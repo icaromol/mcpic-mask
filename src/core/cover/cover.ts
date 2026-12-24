@@ -1,10 +1,5 @@
-import type {
-  LabelCover,
-  Operation,
-  Region,
-  ReplaceCover,
-} from "../ui/operations";
 import { blur, blurRadius, effectSize, pixelate } from "./effects";
+import type { LabelCover, Operation, Region, ReplaceCover } from "./types";
 
 export interface PixelBuffer {
   data: Uint8ClampedArray;
@@ -63,11 +58,8 @@ export interface TextRenderer {
   mask(text: string, size: number, width: number, height: number): TextMask;
 }
 
-const FONT_FAMILY = "system-ui, sans-serif";
 const LINE_HEIGHT = 1.15;
 const REFERENCE_SIZE = 100;
-// Anti-aliasing can spill a pixel or two past the measured text.
-const INK_PAD = 2;
 
 // Below this a text cannot be read, so the box is drawn without it.
 export const MIN_LABEL_FONT_SIZE = 8;
@@ -76,54 +68,6 @@ export const MIN_LABEL_FONT_SIZE = 8;
 // spare, a replacement fills the line the original text was on.
 const LABEL_MARGIN = 0.1;
 const REPLACEMENT_MARGIN = 0.05;
-
-function font(size: number): string {
-  return `bold ${size}px ${FONT_FAMILY}`;
-}
-
-let scratch: CanvasRenderingContext2D | undefined;
-
-function scratchContext(): CanvasRenderingContext2D {
-  if (!scratch) {
-    const context = document
-      .createElement("canvas")
-      .getContext("2d", { willReadFrequently: true });
-    if (!context) throw new Error("The 2D canvas is not available");
-    scratch = context;
-  }
-  return scratch;
-}
-
-export const canvasText: TextRenderer = {
-  measure(text, size) {
-    const context = scratchContext();
-    context.font = font(size);
-    return context.measureText(text).width;
-  },
-  mask(text, size, width, height) {
-    const context = scratchContext();
-    context.font = font(size);
-    const metrics = context.measureText(text);
-    const ascent = Math.ceil(metrics.actualBoundingBoxAscent);
-    const descent = Math.ceil(metrics.actualBoundingBoxDescent);
-    const boxWidth = Math.ceil(metrics.width) + 2 * INK_PAD;
-    const boxHeight = ascent + descent + 2 * INK_PAD;
-    context.canvas.width = boxWidth;
-    context.canvas.height = boxHeight;
-    // Resizing the canvas resets its state.
-    context.font = font(size);
-    context.fillStyle = "#ffffff";
-    context.textBaseline = "alphabetic";
-    context.fillText(text, INK_PAD, INK_PAD + ascent);
-    return {
-      x: Math.round((width - metrics.width) / 2) - INK_PAD,
-      y: Math.round((height - ascent - descent) / 2) - INK_PAD,
-      width: boxWidth,
-      height: boxHeight,
-      data: context.getImageData(0, 0, boxWidth, boxHeight).data,
-    };
-  },
-};
 
 // Black or white, whichever contrasts more with the bar (WCAG relative luminance).
 export function textColorFor(color: string): string {
@@ -181,8 +125,10 @@ export function textFontSize(
 function textMask(
   cover: LabelCover | ReplaceCover,
   region: Region,
-  text: TextRenderer,
+  text: TextRenderer | undefined,
 ): TextMask | undefined {
+  // Failing beats exporting a cover without the text the user asked for.
+  if (!text) throw new Error(`The ${cover.type} cover needs a text renderer`);
   const size = textFontSize(cover, region, text.measure);
   if (size === 0) return undefined;
   return text.mask(cover.text.trim(), size, region.width, region.height);
@@ -201,7 +147,8 @@ function mix(bar: number, ink: number, coverage: number): number {
 export function coverPixels(
   pixels: PixelBuffer,
   operations: Operation[],
-  text: TextRenderer = canvasText,
+  // Needed only by the label and replace covers: drawing text depends on the platform.
+  text?: TextRenderer,
 ): PixelBuffer {
   const { data, width, height } = pixels;
   for (const operation of operations) {
@@ -254,22 +201,4 @@ export function coverPixels(
     }
   }
   return pixels;
-}
-
-export function renderToCanvas(
-  canvas: HTMLCanvasElement,
-  bitmap: ImageBitmap,
-  operations: Operation[],
-): CanvasRenderingContext2D {
-  canvas.width = bitmap.width;
-  canvas.height = bitmap.height;
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("The 2D canvas is not available");
-  context.drawImage(bitmap, 0, 0);
-  if (operations.length > 0) {
-    const image = context.getImageData(0, 0, canvas.width, canvas.height);
-    coverPixels(image, operations);
-    context.putImageData(image, 0, 0);
-  }
-  return context;
 }

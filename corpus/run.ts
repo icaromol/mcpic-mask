@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
-import { PERSONAL_CATEGORIES } from "../src/detect/categories";
-import { foundInText } from "../src/detect/find";
-import type { OcrLanguage, OcrResult } from "../src/ocr/types";
+import { PERSONAL_CATEGORIES } from "../src/core/detect/categories";
+import { foundInText } from "../src/core/detect/find";
+import type { OcrLanguage, OcrResult } from "../src/core/ocr/types";
 import { type ImageScore, scoreImage, type Truth } from "./score.ts";
 
 // The harness page exists only in `vite build` + `build:e2e` (see playwright.config.ts).

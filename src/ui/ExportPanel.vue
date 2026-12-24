@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import type { Operation } from "../core/cover/types";
 import {
   downloadBlob,
   type ExportFormat,
   exportImage,
 } from "../export/export";
 import { useTranslation } from "../i18n";
-import { isEffect, type Operation } from "./operations";
+import { isEffect } from "./operations";
 
 const props = defineProps<{
   bitmap: ImageBitmap;

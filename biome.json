@@ -1,14 +1,8 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
-  "vcs": {
-    "enabled": true,
-    "clientKind": "git",
-    "useIgnoreFile": true
-  },
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+  "extends": ["@mcpic/config/biome"],
   "files": {
-    "ignoreUnknown": true,
     "includes": [
-      "**",
       "!**/*.md",
       "!.claude",
       "!docs",
@@ -16,42 +10,6 @@
       "!public/*.svg",
       "!public/*.webmanifest"
     ]
-  },
-  "formatter": {
-    "enabled": true,
-    "indentStyle": "space",
-    "indentWidth": 2
-  },
-  "linter": {
-    "enabled": true,
-    "rules": {
-      "preset": "recommended",
-      "correctness": {
-        "noUndeclaredDependencies": "error"
-      },
-      "nursery": {
-        "noFloatingPromises": "error",
-        "noMisusedPromises": "error"
-      },
-      "performance": {
-        "noBarrelFile": "error",
-        "noReExportAll": "error"
-      },
-      "style": {
-        "noNonNullAssertion": "error",
-        "useFilenamingConvention": {
-          "level": "error",
-          "options": {
-            "filenameCases": ["kebab-case"],
-            "requireAscii": true
-          }
-        }
-      },
-      "suspicious": {
-        "noExplicitAny": "error",
-        "noImportCycles": "error"
-      }
-    }
   },
   "overrides": [
     {
@@ -81,6 +39,42 @@
       }
     },
     {
+      "includes": ["src/core/**", "!src/core/**/*.test.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "vue",
+                      "vue-i18n",
+                      "virtual:*",
+                      "**/ui/**",
+                      "**/browser/**"
+                    ],
+                    "message": "The core is the engine: no DOM, no UI."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/core/**/*.test.ts"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noNodejsModules": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["src/ui/landing.css"],
       "linter": {
         "rules": {
@@ -91,19 +85,6 @@
       }
     }
   ],
-  "javascript": {
-    "formatter": {
-      "quoteStyle": "double"
-    }
-  },
-  "assist": {
-    "enabled": true,
-    "actions": {
-      "source": {
-        "organizeImports": "on"
-      }
-    }
-  },
   "html": {
     "experimentalFullSupportEnabled": true
   }

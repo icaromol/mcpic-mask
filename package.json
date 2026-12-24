@@ -1,47 +1,80 @@
 {
-  "name": "shotmask",
+  "name": "@mcpic/mask",
   "version": "0.10.0",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-or-later",
   "packageManager": "pnpm@12.18.0",
+  "exports": {
+    ".": {
+      "types": "./dist-core/find-secrets.d.ts",
+      "default": "./dist-core/find-secrets.js"
+    },
+    "./categories": {
+      "types": "./dist-core/detect/categories.d.ts",
+      "default": "./dist-core/detect/categories.js"
+    },
+    "./find": {
+      "types": "./dist-core/detect/find.d.ts",
+      "default": "./dist-core/detect/find.js"
+    },
+    "./ocr": {
+      "types": "./dist-core/ocr/engine.d.ts",
+      "default": "./dist-core/ocr/engine.js"
+    },
+    "./cover": {
+      "types": "./dist-core/cover/cover.d.ts",
+      "default": "./dist-core/cover/cover.js"
+    },
+    "./types": {
+      "types": "./dist-core/cover/types.d.ts",
+      "default": "./dist-core/cover/types.js"
+    }
+  },
+  "files": [
+    "dist-core"
+  ],
   "engines": {
-    "node": ">=24"
+    "node": ">=26"
   },
   "scripts": {
     "dev": "vite",
-    "check": "biome check --error-on-warnings . && vue-tsc --build",
-    "test": "vitest run",
-    "test:e2e": "playwright test --project=chromium",
+    "check": "biome check --error-on-warnings . && node node_modules/typescript7/bin/tsc -p tsconfig.core.json && vue-tsc --build",
+    "test": "vitest run --root .",
+    "test:e2e": "playwright test",
     "build": "vite build",
-    "preview": "vite preview",
+    "preview": "vite preview --port 4173 --strictPort",
     "size": "size-limit",
     "build:e2e": "vite build --outDir dist-e2e --emptyOutDir && vite build --config vite.e2e.config.ts",
     "preview:e2e": "vite preview --outDir dist-e2e --port 4173 --strictPort",
     "corpus:generate": "node corpus/generate.ts",
-    "measure:ocr": "node corpus/generate.ts && playwright test --config playwright.measure.config.ts"
+    "measure:ocr": "node corpus/generate.ts && playwright test --config playwright.measure.config.ts",
+    "build:core": "tsdown"
   },
   "dependencies": {
-    "re2js": "^2.10.0",
+    "re2js": "2.10.0",
     "tesseract.js": "7.0.0",
-    "vue": "^3.5.46",
-    "vue-i18n": "^11.4.24"
+    "vue": "3.5.46",
+    "vue-i18n": "11.4.24"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.14.1",
-    "@biomejs/biome": "^2.6.9",
-    "@intlify/unplugin-vue-i18n": "^11.2.8",
-    "@playwright/test": "^1.65.1",
-    "@size-limit/file": "^14.3.0",
-    "@types/node": "^26.6.6",
-    "@vitejs/plugin-vue": "^6.0.11",
-    "@vue/tsconfig": "^0.9.1",
-    "size-limit": "^14.3.0",
+    "@axe-core/playwright": "4.14.1",
+    "@biomejs/biome": "2.6.11",
+    "@intlify/unplugin-vue-i18n": "11.2.8",
+    "@mcpic/config": "github:icaromol/mcpic-kit#1910e8a0695f56e4a6f92b61cc02f80a25252b85&path:/packages/config",
+    "@playwright/test": "1.66.0",
+    "@size-limit/file": "14.3.0",
+    "@types/node": "26.6.12",
+    "@vitejs/plugin-vue": "6.0.11",
+    "@vue/tsconfig": "0.9.1",
+    "size-limit": "14.3.0",
     "tesseract.js-core": "7.0.0",
-    "typescript": "^6.0.3",
-    "vite": "^8.3.8",
-    "vitest": "^5.1.1",
-    "vue-tsc": "^3.3.14"
+    "tsdown": "0.23.10",
+    "typescript": "6.0.3",
+    "typescript7": "npm:typescript@7.0.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2",
+    "vue-tsc": "3.3.14"
   },
   "size-limit": [
     {

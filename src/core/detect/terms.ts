@@ -9,12 +9,7 @@ export interface TermMatch {
 }
 
 export type TermProblem =
-  | "empty"
-  | "too-long"
-  | "invalid"
-  | "too-complex"
-  | "limit"
-  | "duplicate";
+  "empty" | "too-long" | "invalid" | "too-complex" | "limit" | "duplicate";
 
 // Patterns run on RE2, which matches in time proportional to the text and never backtracks,
 // so a pattern like (a+)+$ cannot freeze the page. Its cost still grows with the size of the

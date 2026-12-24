@@ -1,10 +1,18 @@
-import { ocrBase } from "virtual:ocr-assets";
-import { createWorker, OEM, type Worker } from "tesseract.js";
+import { createWorker, type ImageLike, OEM, type Worker } from "tesseract.js";
 import { normalizeBlocks } from "./normalize";
 import type { OcrLanguage, OcrProgress, OcrResult } from "./types";
 
-// Loaded on demand by recognize(): this chunk holds the Tesseract.js client, and the worker,
+// Loaded on demand: this chunk holds the Tesseract.js client, and the worker,
 // wasm core and language data are fetched only when a worker is first created.
+
+// Where Tesseract.js finds its files. The language data is required, so it is never fetched
+// from the default CDN. A browser also needs its own worker and wasm core.
+export interface OcrAssets {
+  langPath: string;
+  workerPath?: string;
+  corePath?: string;
+}
+
 interface Loaded {
   worker: Worker;
   languages: string;
@@ -38,16 +46,14 @@ function onLog({ status, progress }: { status: string; progress: number }) {
   }
 }
 
-async function start(languages: string): Promise<Loaded> {
+async function start(languages: string, assets: OcrAssets): Promise<Loaded> {
   // Tesseract.js never settles when the language data fails to load, but reports it here.
   let fail: (error: Error) => void = () => {};
   const failed = new Promise<never>((_, reject) => {
     fail = reject;
   });
   const options = {
-    workerPath: `${ocrBase}/worker.min.js`,
-    corePath: ocrBase,
-    langPath: ocrBase,
+    ...assets,
     // A blob: worker would need blob: in worker-src, and its imports would not be same-origin.
     workerBlobURL: false,
     cacheMethod: "none",
@@ -63,7 +69,9 @@ async function start(languages: string): Promise<Loaded> {
   return { worker, languages };
 }
 
-async function dispose(): Promise<void> {
+// Frees the worker now instead of after IDLE_MS; a Node script needs this to exit.
+export async function closeOcr(): Promise<void> {
+  clearTimeout(idle);
   const current = loaded;
   loaded = null;
   await (await current?.catch(() => null))?.worker.terminate();
@@ -75,12 +83,13 @@ interface Job {
 }
 
 async function work(
-  image: Blob,
+  image: Uint8Array,
   languages: string,
+  assets: OcrAssets,
   signal: AbortSignal | undefined,
   job: Job,
 ): Promise<OcrResult> {
-  const attempt = loaded ?? start(languages);
+  const attempt = loaded ?? start(languages, assets);
   loaded = attempt;
   const entry = await attempt.catch((error) => {
     if (loaded === attempt) loaded = null;
@@ -93,7 +102,12 @@ async function work(
     signal?.throwIfAborted();
   }
   job.recognizing = true;
-  const { data } = await entry.worker.recognize(image, {}, { blocks: true });
+  const { data } = await entry.worker.recognize(
+    // Typed for Node's Buffer, but both builds read any Uint8Array.
+    image as ImageLike,
+    {},
+    { blocks: true },
+  );
   return normalizeBlocks(data.blocks ?? []);
 }
 
@@ -112,8 +126,9 @@ function abortable<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
 // next turn only after the previous one has fully unwound, so an aborted call can never touch
 // a worker that a later call started.
 export async function recognizeImage(
-  image: Blob,
+  image: Uint8Array,
   languages: OcrLanguage[],
+  assets: OcrAssets,
   signal: AbortSignal | undefined,
   onProgress: ((progress: OcrProgress) => void) | undefined,
 ): Promise<OcrResult> {
@@ -126,7 +141,7 @@ export async function recognizeImage(
     if (finished) return;
     finished = true;
     calls -= 1;
-    if (calls === 0) idle = setTimeout(() => void dispose(), IDLE_MS);
+    if (calls === 0) idle = setTimeout(() => void closeOcr(), IDLE_MS);
   };
   const previous = queue;
   let release = () => {};
@@ -152,7 +167,7 @@ export async function recognizeImage(
   const aborted = new Promise<never>((_, reject) => {
     onAbort = () => {
       if (job.recognizing) {
-        void dispose();
+        void closeOcr();
         release();
         finish();
       }
@@ -160,10 +175,12 @@ export async function recognizeImage(
     };
     signal?.addEventListener("abort", onAbort, { once: true });
   });
-  const running = work(image, languages.join("+"), signal, job).finally(() => {
-    release();
-    finish();
-  });
+  const running = work(image, languages.join("+"), assets, signal, job).finally(
+    () => {
+      release();
+      finish();
+    },
+  );
   try {
     return await Promise.race([running, aborted]);
   } finally {

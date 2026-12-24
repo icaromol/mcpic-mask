@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watchEffect } from "vue";
+import { renderToCanvas } from "../browser/render";
+import type { Operation, Region } from "../core/cover/types";
 import { useTranslation } from "../i18n";
-import { renderToCanvas } from "../render/render";
 import {
   type Bounds,
   containsPoint,
@@ -9,9 +10,7 @@ import {
   hitTestHandle,
   MIN_REGION_SIZE,
   moveRegionBy,
-  type Operation,
   type Point,
-  type Region,
   regionFromPoints,
   resizeRegionFromHandle,
 } from "./operations";

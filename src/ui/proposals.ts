@@ -1,10 +1,6 @@
-import type { Category } from "../detect/categories";
-import {
-  addOperation,
-  type Cover,
-  type OperationsState,
-  type Region,
-} from "./operations";
+import type { Cover, Region } from "../core/cover/types";
+import type { Category } from "../core/detect/categories";
+import { addOperation, type OperationsState } from "./operations";
 
 // A box the detector found. It is not part of the operations, so nothing is covered in the
 // pixels or exported until the user accepts it.

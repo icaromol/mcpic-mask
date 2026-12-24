@@ -1,5 +1,4 @@
 import { boxesForRange } from "../ocr/boxes";
-import { recognize } from "../ocr/recognize";
 import type { OcrBox, OcrLanguage, OcrProgress, OcrResult } from "../ocr/types";
 import {
   type Category,
@@ -93,14 +92,15 @@ export function foundInText(
   );
 }
 
-export async function findSecrets(
-  bitmap: ImageBitmap,
-  { languages, enabled, terms, signal, onProgress }: FindOptions,
+export async function findInResult(
+  result: OcrResult,
+  bounds: Bounds,
+  enabled: readonly Toggle[],
+  terms?: readonly Term[],
 ): Promise<Found[]> {
-  const result = await recognize(bitmap, { languages, signal, onProgress });
   // The regex engine loads only when there is something typed to search for.
   const typed = terms?.length
     ? (await import("./terms")).detectTerms(result.text, terms)
     : [];
-  return foundInText(result, bitmap, enabled, typed);
+  return foundInText(result, bounds, enabled, typed);
 }

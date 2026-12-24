@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { OcrProgress } from "./types";
 
-vi.mock("virtual:ocr-assets", () => ({ ocrBase: "/ocr" }));
-
 interface Job {
   resolve: (value: unknown) => void;
 }
@@ -25,7 +23,8 @@ const createWorker = vi.fn(async (_langs: string, _oem: number, options) => {
 
 vi.mock("tesseract.js", () => ({ createWorker, OEM: { LSTM_ONLY: 1 } }));
 
-const image = new Blob(["x"]);
+const image = new Uint8Array([1]);
+const assets = { langPath: "/ocr" };
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 beforeEach(() => {
@@ -39,13 +38,21 @@ describe("recognizeImage", () => {
   it("keeps progress flowing to a queued call when the call ahead is aborted", async () => {
     const { recognizeImage } = await import("./engine");
     const controller = new AbortController();
-    const a = recognizeImage(image, ["eng"], controller.signal, undefined);
+    const a = recognizeImage(
+      image,
+      ["eng"],
+      assets,
+      controller.signal,
+      undefined,
+    );
     const aSettled = a.catch(() => {});
     await flush();
     expect(jobs).toHaveLength(1);
 
     const events: OcrProgress[] = [];
-    const b = recognizeImage(image, ["eng"], undefined, (p) => events.push(p));
+    const b = recognizeImage(image, ["eng"], assets, undefined, (p) =>
+      events.push(p),
+    );
     void b.catch(() => {});
 
     controller.abort();
@@ -60,12 +67,12 @@ describe("recognizeImage", () => {
   it("does not start a load for a call aborted while it waited", async () => {
     const { recognizeImage } = await import("./engine");
     const first = new AbortController();
-    const a = recognizeImage(image, ["eng"], first.signal, undefined);
+    const a = recognizeImage(image, ["eng"], assets, first.signal, undefined);
     void a.catch(() => {});
     await flush();
 
     const second = new AbortController();
-    const b = recognizeImage(image, ["eng"], second.signal, undefined);
+    const b = recognizeImage(image, ["eng"], assets, second.signal, undefined);
     second.abort();
     await expect(b).rejects.toMatchObject({ name: "AbortError" });
     first.abort();
@@ -80,7 +87,7 @@ describe("recognizeImage", () => {
       recognizeImage: typeof import("./engine").recognizeImage,
       job: number,
     ) {
-      const call = recognizeImage(image, ["eng"], undefined, undefined);
+      const call = recognizeImage(image, ["eng"], assets, undefined, undefined);
       await vi.advanceTimersByTimeAsync(0);
       jobs[job]?.resolve(answer);
       await call;
@@ -118,11 +125,30 @@ describe("recognizeImage", () => {
       }
     });
 
+    it("leaves no idle timer behind after closeOcr, so a script can exit", async () => {
+      vi.useFakeTimers();
+      try {
+        const { recognizeImage, closeOcr } = await import("./engine");
+        await runOnce(recognizeImage, 0);
+        await closeOcr();
+        expect(terminate).toHaveBeenCalledOnce();
+        expect(vi.getTimerCount()).toBe(0);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it("does not terminate a worker that a call is still using", async () => {
       vi.useFakeTimers();
       try {
         const { recognizeImage, IDLE_MS } = await import("./engine");
-        const call = recognizeImage(image, ["eng"], undefined, undefined);
+        const call = recognizeImage(
+          image,
+          ["eng"],
+          assets,
+          undefined,
+          undefined,
+        );
         await vi.advanceTimersByTimeAsync(IDLE_MS * 2);
         expect(terminate).not.toHaveBeenCalled();
         jobs[0]?.resolve(answer);

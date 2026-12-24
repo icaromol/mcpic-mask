@@ -1,5 +1,5 @@
-import type { Region } from "../ui/operations";
-import type { PixelBuffer } from "./render";
+import type { PixelBuffer } from "./cover";
+import type { Region } from "./types";
 
 export const MIN_STRENGTH = 5;
 export const MAX_STRENGTH = 100;

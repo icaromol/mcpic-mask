@@ -30,7 +30,7 @@ export default defineConfig({
         chunkFileNames: (chunk) => {
           // The regex engine is large, so it loads only for users who type a term.
           if (
-            chunk.facadeModuleId?.endsWith("/src/detect/terms.ts") ||
+            chunk.facadeModuleId?.endsWith("/src/core/detect/terms.ts") ||
             chunk.moduleIds.some((id) => id.includes("/re2js/"))
           ) {
             return "assets/terms/[name]-[hash].js";
@@ -38,9 +38,10 @@ export default defineConfig({
           if (
             chunk.moduleIds.some(
               (id) =>
-                id.includes("tesseract.js") || id.includes("/src/ocr/engine"),
+                id.includes("tesseract.js") ||
+                id.includes("/src/core/ocr/engine"),
             ) ||
-            chunk.moduleIds.every((id) => id.includes("/src/ocr/"))
+            chunk.moduleIds.every((id) => id.includes("/src/core/ocr/"))
           ) {
             return "assets/ocr/[name]-[hash].js";
           }
@@ -49,7 +50,7 @@ export default defineConfig({
           if (
             entry.endsWith("/src/ui/App.vue") ||
             chunk.moduleIds.every((id) =>
-              id.endsWith("/src/detect/categories.ts"),
+              id.endsWith("/src/core/detect/categories.ts"),
             )
           ) {
             return "assets/editor/[name]-[hash].js";
@@ -57,7 +58,7 @@ export default defineConfig({
           if (entry.endsWith("/src/ui/UrlForm.vue")) {
             return "assets/url/[name]-[hash].js";
           }
-          if (entry.endsWith("/src/detect/find.ts")) {
+          if (entry.endsWith("/src/browser/find-secrets.ts")) {
             return "assets/detect/[name]-[hash].js";
           }
           if (entry.includes("/src/i18n/messages/")) {

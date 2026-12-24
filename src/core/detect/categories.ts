@@ -24,7 +24,10 @@ export const MAX_TERM_LENGTH = 200;
 export const MAX_TERMS = 20;
 
 // What the user switches on and off: every secret category together, and each personal one.
-export const TOGGLES = ["secrets", ...PERSONAL_CATEGORIES] as const;
+export const TOGGLES: readonly ["secrets", ...typeof PERSONAL_CATEGORIES] = [
+  "secrets",
+  ...PERSONAL_CATEGORIES,
+];
 
 export type Toggle = (typeof TOGGLES)[number];
 

@@ -1,18 +1,14 @@
 {
-  "extends": "@vue/tsconfig/tsconfig.json",
+  "extends": "@mcpic/config/tsconfig/node.json",
   "compilerOptions": {
-    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
-    "lib": ["ES2024", "DOM"],
-    "types": ["node"],
-    "strict": true,
-    "noUncheckedIndexedAccess": true,
-    "noImplicitOverride": true
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo"
   },
   "include": [
     "*.config.ts",
     "e2e/**/*.ts",
     "docker/**/*.ts",
     "corpus/**/*.ts",
-    "src/ocr/virtual.d.ts"
+    "src/ocr/virtual.d.ts",
+    "src/**/*.node.test.ts"
   ]
 }

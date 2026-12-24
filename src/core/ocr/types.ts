@@ -39,16 +39,3 @@ export interface OcrProgress {
   // 0 to 1 within the phase.
   progress: number;
 }
-
-export interface OcrOptions {
-  // Order matters: the first language is the primary one. Defaults to English and Portuguese.
-  languages?: OcrLanguage[];
-  signal?: AbortSignal;
-  onProgress?: (progress: OcrProgress) => void;
-}
-
-export type OcrSource =
-  | ImageBitmap
-  | ImageData
-  | HTMLCanvasElement
-  | OffscreenCanvas;

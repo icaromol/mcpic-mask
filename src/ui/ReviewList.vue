@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, ref } from "vue";
-import type { Category } from "../detect/categories";
+import type { Category } from "../core/detect/categories";
 import { type MessageKey, useTranslation } from "../i18n";
 import type { Proposal } from "./proposals";
 

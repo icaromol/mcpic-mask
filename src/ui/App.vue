@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { TOGGLES, type Toggle, toggleOf } from "../detect/categories";
-import type { Found } from "../detect/find";
+import { canvasText } from "../browser/render";
+import { textFontSize } from "../core/cover/cover";
+import { DEFAULT_STRENGTH } from "../core/cover/effects";
+import type { Cover, CoverType, Region } from "../core/cover/types";
+import { TOGGLES, type Toggle, toggleOf } from "../core/detect/categories";
+import type { Found } from "../core/detect/find";
 import { defaultLabels, useTranslation } from "../i18n";
 import type { LoadedImage } from "../input/load-image";
-import { DEFAULT_STRENGTH } from "../render/effects";
-import { canvasText, textFontSize } from "../render/render";
 import CoverPanel from "./CoverPanel.vue";
 import DetectPanel from "./DetectPanel.vue";
 import ExportPanel from "./ExportPanel.vue";
@@ -16,8 +18,6 @@ import {
   applyNudge,
   BULLETS,
   blurCover,
-  type Cover,
-  type CoverType,
   canRedo,
   canUndo,
   createOperationsState,
@@ -33,7 +33,6 @@ import {
   type OperationsState,
   type Point,
   pixelateCover,
-  type Region,
   redo,
   replaceCover,
   resizeOperation,

@@ -1,5 +1,5 @@
-import type { Category } from "../src/detect/categories.ts";
-import type { OcrBox } from "../src/ocr/types.ts";
+import type { Category } from "../src/core/detect/categories.ts";
+import type { OcrBox } from "../src/core/ocr/types.ts";
 
 export type TruthCategory = Exclude<Category, "custom">;
 

@@ -118,6 +118,8 @@ for (const locale of locales) {
         const input = page.getByLabel(termLabels[locale].input);
         await input.fill("acme");
         await input.press("Enter");
+        // The panel ignores Enter while the terms chunk loads.
+        await expect(page.locator(".terms-list li")).toHaveCount(1);
         await page
           .getByLabel(termLabels[locale].mode)
           .selectOption({ label: termLabels[locale].regex });

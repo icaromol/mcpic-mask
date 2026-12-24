@@ -1,5 +1,5 @@
-import { renderToCanvas } from "../render/render";
-import type { Operation } from "../ui/operations";
+import { renderToCanvas } from "../browser/render";
+import type { Operation } from "../core/cover/types";
 
 export type ExportFormat = "png" | "jpeg" | "webp";
 

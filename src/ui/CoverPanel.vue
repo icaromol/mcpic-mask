@@ -1,14 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { MAX_STRENGTH, MIN_STRENGTH } from "../core/cover/effects";
+import type { CoverType } from "../core/cover/types";
 import { useTranslation } from "../i18n";
-import { MAX_STRENGTH, MIN_STRENGTH } from "../render/effects";
-import {
-  BLACK,
-  BULLETS,
-  type CoverType,
-  FAKE_PASSWORD,
-  WHITE,
-} from "./operations";
+import { BLACK, BULLETS, FAKE_PASSWORD, WHITE } from "./operations";
 
 const props = defineProps<{
   type: CoverType;

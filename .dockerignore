@@ -11,3 +11,4 @@ test-results
 **/*:Zone.Identifier
 .env
 .env.*
+dist-core

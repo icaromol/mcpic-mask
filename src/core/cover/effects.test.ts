@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { PixelBuffer } from "./cover";
 import {
   blur,
   blurRadius,
@@ -8,7 +9,6 @@ import {
   MIN_STRENGTH,
   pixelate,
 } from "./effects";
-import type { PixelBuffer } from "./render";
 
 // A fixed pseudo-random image, so a failure reproduces.
 function noise(width: number, height: number, seed = 1): PixelBuffer {

@@ -1,3 +1,15 @@
+import type {
+  BlurCover,
+  Cover,
+  HatchCover,
+  LabelCover,
+  Operation,
+  PixelateCover,
+  Region,
+  ReplaceCover,
+  SolidCover,
+} from "../core/cover/types";
+
 export interface Point {
   x: number;
   y: number;
@@ -6,61 +18,6 @@ export interface Point {
 export interface Bounds {
   width: number;
   height: number;
-}
-
-export interface Region {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-export interface SolidCover {
-  type: "solid";
-  color: string;
-}
-
-export interface LabelCover {
-  type: "label";
-  color: string;
-  text: string;
-}
-
-export interface HatchCover {
-  type: "hatch";
-  color: string;
-}
-
-export interface ReplaceCover {
-  type: "replace";
-  color: string;
-  text: string;
-}
-
-// Strength is a percentage of the region's shorter side; see render/effects.ts.
-export interface PixelateCover {
-  type: "pixelate";
-  strength: number;
-}
-
-export interface BlurCover {
-  type: "blur";
-  strength: number;
-}
-
-export type Cover =
-  | SolidCover
-  | LabelCover
-  | HatchCover
-  | ReplaceCover
-  | PixelateCover
-  | BlurCover;
-export type CoverType = Cover["type"];
-
-export interface Operation {
-  id: number;
-  region: Region;
-  cover: Cover;
 }
 
 export interface OperationsState {

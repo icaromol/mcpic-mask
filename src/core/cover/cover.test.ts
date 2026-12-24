@@ -3,10 +3,9 @@ import {
   blurCover,
   hatchCover,
   labelCover,
-  type Operation,
   pixelateCover,
   replaceCover,
-} from "../ui/operations";
+} from "../../ui/operations";
 import {
   coverPixels,
   labelFontSize,
@@ -17,7 +16,8 @@ import {
   type TextRenderer,
   textColorFor,
   textFontSize,
-} from "./render";
+} from "./cover";
+import type { Operation } from "./types";
 
 function buffer(width: number, height: number, value: number): PixelBuffer {
   return {
@@ -711,5 +711,19 @@ describe("coverPixels with pixelate and blur", () => {
       { id: 2, region, cover: blurCover(40) },
     ]);
     expect(pixelAt(pixels, 10, 8)).toEqual([255, 0, 0, 255]);
+  });
+});
+
+describe("coverPixels without a text renderer", () => {
+  it("refuses a text cover instead of dropping the text", () => {
+    expect(() =>
+      coverPixels(buffer(200, 40, 0), [
+        {
+          id: 1,
+          region: { x: 0, y: 0, width: 200, height: 40 },
+          cover: labelCover("#000000", "hidden"),
+        },
+      ]),
+    ).toThrow("text renderer");
   });
 });

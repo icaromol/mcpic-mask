@@ -7,10 +7,10 @@ import {
   type TermMode,
   TOGGLES,
   type Toggle,
-} from "../detect/categories";
-import type { Found } from "../detect/find";
+} from "../core/detect/categories";
+import type { Found } from "../core/detect/find";
+import type { OcrLanguage } from "../core/ocr/types";
 import { type MessageKey, useTranslation } from "../i18n";
-import type { OcrLanguage } from "../ocr/types";
 import type { Proposal } from "./proposals";
 import ReviewList from "./ReviewList.vue";
 
@@ -109,7 +109,7 @@ async function addTerm() {
   if (value === "" || running.value || adding) return;
   const term: Term = { mode: draftMode.value, value };
   adding = true;
-  const { checkTerm } = await import("../detect/terms").finally(() => {
+  const { checkTerm } = await import("../core/detect/terms").finally(() => {
     adding = false;
   });
   const problem = checkTerm(term, terms.value);
@@ -189,7 +189,7 @@ async function run() {
   await nextTick();
   cancelButton.value?.focus();
   try {
-    const { findSecrets } = await import("../detect/find");
+    const { findSecrets } = await import("../browser/find-secrets");
     const found = await findSecrets(bitmap, {
       languages: LANGUAGES[language.value],
       enabled: [...enabled.value],

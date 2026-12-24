@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, type Page, test } from "@playwright/test";
-import { detectSecrets } from "../src/detect/secrets";
-import { boxesForRange } from "../src/ocr/boxes";
-import type { OcrResult } from "../src/ocr/types";
+import { detectSecrets } from "../src/core/detect/secrets";
+import { boxesForRange } from "../src/core/ocr/boxes";
+import type { OcrResult } from "../src/core/ocr/types";
 
 // The harness page exists only in `vite build --mode e2e` (see playwright.config.ts).
 const HARNESS = "/src/testing/ocr-harness.html";
