@@ -321,7 +321,7 @@
       },
       "open": {
         "q": "Is it open source?",
-        "a": "Yes. The code is public on GitHub under the MIT license, and issues and pull requests are welcome."
+        "a": "Yes. The code is public on GitHub under the AGPL-3.0-or-later license, and issues and pull requests are welcome."
       },
       "cost": {
         "q": "What does it cost?",

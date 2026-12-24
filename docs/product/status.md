@@ -4,7 +4,7 @@ Updated: 2026-12-07
 
 ## Milestone: v1 (everything in the README)
 
-SM-001, SM-002, SM-003, SM-004, SM-010, SM-011, SM-012, SM-013, SM-014, SM-020, SM-021, SM-024, SM-030, SM-031, SM-043, SM-047, SM-048, SM-049, SM-050 and SM-051 done (20 of 33). The repo is public under MIT with `LICENSE`. These docs and the README are the first content.
+SM-001, SM-002, SM-003, SM-004, SM-010, SM-011, SM-012, SM-013, SM-014, SM-020, SM-021, SM-024, SM-030, SM-031, SM-043, SM-047, SM-048, SM-049, SM-050 and SM-051 done (20 of 33). The repo is public under AGPL-3.0-or-later with `LICENSE`. These docs and the README are the first content.
 
 ## Now
 

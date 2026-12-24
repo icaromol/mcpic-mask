@@ -4,7 +4,6 @@
   "files": {
     "includes": [
       "!**/*.md",
-      "!.claude",
       "!docs",
       "!corpus/subset",
       "!public/*.svg",

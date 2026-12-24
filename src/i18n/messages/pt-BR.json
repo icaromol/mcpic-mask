@@ -321,7 +321,7 @@
       },
       "open": {
         "q": "É open source?",
-        "a": "Sim. O código é público no GitHub sob a licença MIT, e issues e pull requests são bem-vindos."
+        "a": "Sim. O código é público no GitHub sob a licença AGPL-3.0-or-later, e issues e pull requests são bem-vindos."
       },
       "cost": {
         "q": "Quanto custa?",
