@@ -85,7 +85,7 @@ export const rules: readonly Rule[] = [
     id: "password-line",
     category: "password",
     pattern:
-      /\b(?:password|passwd|passphrase|pwd|senha)\s*[:=]\s*(?:"([^"\n]+)"|'([^'\n]+)'|([^\s"']+))/dgi,
+      /(?<![a-z\d])(?:password|passwd|passphrase|pwd|senha)\s*[:=]\s*(?:"([^"\n]+)"|'([^'\n]+)'|([^\s"']+))/dgi,
     validate: (value) => !/^[*•x]+$/i.test(value),
   },
   {
