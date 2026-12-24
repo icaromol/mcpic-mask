@@ -102,3 +102,46 @@ describe("normalizeBlocks", () => {
     expect(normalizeBlocks([])).toEqual({ text: "", words: [], lines: [] });
   });
 });
+
+describe("normalizeBlocks gluing", () => {
+  // Ten pixels per character; a real space leaves about ten more.
+  const read = (...words: [string, number][]) => {
+    let x = 0;
+    const raw = words.map(([text, gap]) => {
+      const x0 = x + gap;
+      x = x0 + text.length * 10;
+      return word(text, x0, 0, x, 16);
+    });
+    return normalizeBlocks([{ paragraphs: [{ lines: [{ words: raw }] }] }]);
+  };
+
+  it("joins words split inside an address, a URL or a connection string", () => {
+    expect(read(["2001:db8:2f13:", 0], [":bbe", 6]).text).toBe(
+      "2001:db8:2f13::bbe",
+    );
+    expect(read(["example.", 0], ["com", 6]).text).toBe("example.com");
+    expect(read(["mongodb:", 0], ["//app", 6]).text).toBe("mongodb://app");
+    expect(read(["db8", 0], [".", 5], ["example", 5]).text).toBe("db8.example");
+  });
+
+  it("keeps the offsets of the words it joined", () => {
+    const result = read(["a", 0], ["b:", 20], [":c", 5]);
+    expect(result.text).toBe("a b::c");
+    expect(result.words.map((w) => w.offset)).toEqual([0, 2, 4]);
+  });
+
+  it("keeps a space that is as wide as a character", () => {
+    expect(read(["host:", 0], [":x", 10]).text).toBe("host: :x");
+    expect(read(["example.", 0], ["com", 10]).text).toBe("example. com");
+  });
+
+  it("keeps the space in plain text and key/value pairs", () => {
+    expect(read(["senha:", 0], ["Vermelho", 6]).text).toBe("senha: Vermelho");
+    expect(read(["done.", 0], ["Next", 6]).text).toBe("done. Next");
+    expect(read(["GET", 0], ["/api", 6]).text).toBe("GET /api");
+  });
+
+  it("does not join words that overlap, as when the order is scrambled", () => {
+    expect(read(["a.", 0], ["b", -30]).text).toBe("a. b");
+  });
+});

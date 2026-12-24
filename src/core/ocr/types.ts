@@ -24,7 +24,7 @@ export interface OcrLine {
 }
 
 export interface OcrResult {
-  // Lines joined by "\n", words by " ". Offsets in words and lines index this string.
+  // Lines joined by "\n", words by " ", except where the glyphs touch. Offsets in words and lines index this string.
   text: string;
   // The same word objects as in `lines`, in reading order.
   words: OcrWord[];

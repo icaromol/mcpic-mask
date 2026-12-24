@@ -12,6 +12,21 @@ export interface RawBlock {
   paragraphs: { lines: { words: RawWord[] }[] }[];
 }
 
+// Tesseract often splits a URL, an address or a token where the glyphs sit close together and
+// read a gap that is not a space. Tighter than a character and next to the punctuation that
+// continues a token, the two words are one.
+function glued(prev: RawWord, next: RawWord, charWidth: number): boolean {
+  const gap = next.bbox.x0 - prev.bbox.x1;
+  const [a, b] = [prev.text.trim(), next.text.trim()];
+  return (
+    gap >= 0 &&
+    gap < charWidth * 0.85 &&
+    (/^(:|\.$)/.test(b) ||
+      (/[:/]$/.test(a) && b.startsWith("/")) ||
+      (/[/.@]$/.test(a) && /^[^A-Z]/.test(b)))
+  );
+}
+
 // Builds our own text from the words so that every offset is exact, instead of trusting
 // Tesseract's whitespace.
 export function normalizeBlocks(blocks: RawBlock[]): OcrResult {
@@ -26,8 +41,14 @@ export function normalizeBlocks(blocks: RawBlock[]): OcrResult {
         const lineOffset = text === "" ? 0 : text.length + 1;
         const words: OcrWord[] = [];
         let lineText = "";
+        const charWidth =
+          kept.reduce((sum, { bbox }) => sum + bbox.x1 - bbox.x0, 0) /
+          kept.reduce((sum, { text }) => sum + text.trim().length, 0);
+        let prev: RawWord | undefined;
         for (const raw of kept) {
           const wordText = raw.text.trim();
+          const space = !prev || glued(prev, raw, charWidth) ? 0 : 1;
+          prev = raw;
           words.push({
             text: wordText,
             confidence: raw.confidence,
@@ -37,9 +58,9 @@ export function normalizeBlocks(blocks: RawBlock[]): OcrResult {
               width: raw.bbox.x1 - raw.bbox.x0,
               height: raw.bbox.y1 - raw.bbox.y0,
             },
-            offset: lineOffset + lineText.length + (lineText === "" ? 0 : 1),
+            offset: lineOffset + lineText.length + space,
           });
-          lineText += (lineText === "" ? "" : " ") + wordText;
+          lineText += (space ? " " : "") + wordText;
         }
         text += (text === "" ? "" : "\n") + lineText;
         lines.push({
