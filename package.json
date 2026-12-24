@@ -1,7 +1,24 @@
 {
   "name": "@mcpic/mask",
   "version": "0.10.0",
-  "private": true,
+  "description": "Hide secrets in screenshots, locally: OCR and detection engine plus the mask_redact MCP tool",
+  "keywords": [
+    "redact",
+    "screenshot",
+    "secrets",
+    "privacy",
+    "ocr",
+    "pii",
+    "mcp"
+  ],
+  "homepage": "https://github.com/icaromol/mcpic-mask#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/icaromol/mcpic-mask.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "license": "AGPL-3.0-or-later",
   "packageManager": "pnpm@12.18.0",
@@ -54,6 +71,7 @@
     "corpus:generate": "node corpus/generate.ts",
     "measure:ocr": "node corpus/generate.ts && playwright test --config playwright.measure.config.ts",
     "build:core": "tsdown",
+    "prepack": "tsdown",
     "prepare": "tsdown"
   },
   "dependencies": {
