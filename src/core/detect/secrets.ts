@@ -49,26 +49,45 @@ export const rules: readonly Rule[] = [
     id: "jwt",
     category: "jwt",
     pattern:
-      /\bey[a-zA-Z0-9]{17,}\.ey[a-zA-Z0-9/\\_-]{17,}\.(?:[a-zA-Z0-9/\\_-]{10,}={0,2})?/g,
+      /\bey[a-zA-Z0-9 ]{17,}\. ?ey[a-zA-Z0-9/\\_ -]{17,}\. ?(?:[\w/\\@-]{10,}(?: (?=\S*\d)[\w/\\@-]+)*={0,2})?/g,
   },
   {
     // detect-secrets: BasicAuthDetector, extended to common database schemes
     id: "connection-string",
     category: "connection-string",
     pattern:
-      /\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis|rediss|amqps?|mssql):\/\/[^\s:/@]+:[^\s@]+@[^\s]+/gi,
+      /\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis|rediss|amqps?|mssql): ?\/\/ ?[^\s:/@]+: ?[^\s@]+@[\w-]+(?:\s*\.\s*[\w-]+)*\S*/gi,
+  },
+  {
+    // A secret-looking name whose value OCR may have garbled anywhere, spaces included.
+    id: "secret-line",
+    category: "api-key",
+    pattern:
+      /(?<![a-z\d])(?:key|secret|token)\w*(?: \w+)?\s*[:=][ \t]*([^\n]*[^\s])/dgi,
+    // A clean single token is left to the token rules.
+    validate: (value) =>
+      /[^\w+/=-]/.test(value) &&
+      value
+        .split(/\s+/)
+        .some(
+          (c) =>
+            c.length >= 16 &&
+            /[a-z]/i.test(c) &&
+            /\d/.test(c) &&
+            !/^\/|\/\/|\(/.test(c),
+        ),
   },
   // gitleaks: aws-access-token
-  prefixed("aws-access-key", /\b(?:AKIA|ASIA|ABIA|ACCA)[A-Z2-7]{16}\b/g),
+  prefixed("aws-access-key", /\b(?:AKIA|ASIA|ABIA|ACCA)[A-Z0-9]{16}\b/g),
   // gitleaks: github-pat, github-oauth, github-app-token, github-fine-grained-pat
-  prefixed("github-token", /\bgh[pousr]_[A-Za-z0-9]{36,}\b/g),
+  prefixed("github-token", /\bgh[pousr][_ ][A-Za-z0-9@]{36,}\b/g),
   prefixed("github-fine-grained-pat", /\bgithub_pat_\w{22,}/g),
   // gitleaks: gitlab-pat
   prefixed("gitlab-pat", /\bglpat-[\w-]{20}\b/g),
   // gitleaks: slack-bot-token, slack-user-token; detect-secrets: SlackDetector
   prefixed("slack-token", /\bxox[abeoprs]-[0-9a-zA-Z-]{10,}/g),
   // gitleaks: stripe-access-token; detect-secrets: StripeDetector
-  prefixed("stripe-key", /\b[rs]k_(?:live|test)_[0-9a-zA-Z]{24,}/g),
+  prefixed("stripe-key", /\b[rs]k[_ ](?:live|test)[_ ][0-9a-zA-Z]{24,}/g),
   // gitleaks: gcp-api-key
   prefixed("google-api-key", /\bAIza[\w-]{35}/g),
   // gitleaks: sendgrid-api-token; detect-secrets: SendGridDetector
@@ -78,7 +97,10 @@ export const rules: readonly Rule[] = [
   // gitleaks: twilio-api-key; detect-secrets: TwilioKeyDetector
   prefixed("twilio-key", /\bSK[0-9a-f]{32}\b/g),
   // gitleaks: anthropic-api-key, openai-api-key
-  prefixed("anthropic-key", /\bsk-ant-[\w-]{20,}/g),
+  prefixed(
+    "anthropic-key",
+    /\bsk-ant-(?=[\w -]{20})[\w-]+(?: (?=[\w-]*\d)[\w-]+)*/g,
+  ),
   prefixed("openai-key", /\bsk-(?:proj-)?[A-Za-z0-9_-]{32,}/g),
   {
     // detect-secrets: KeywordDetector (password), extended with `senha`

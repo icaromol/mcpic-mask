@@ -258,3 +258,56 @@ describe("detectSecrets: overlaps and ordering", () => {
     expect(detectSecrets("")).toEqual([]);
   });
 });
+
+describe("detectSecrets: OCR noise", () => {
+  const covered = (text: string) =>
+    detectSecrets(text).map((m) => text.slice(m.offset, m.offset + m.length));
+
+  it("reads a space where a token has an underscore", () => {
+    const token = `${"sk" + " test "}${mix}`;
+    expect(covered(`STRIPE KEY=${token}`)).toEqual([token]);
+    expect(covered(token)).toEqual([token]);
+  });
+
+  it("covers a whole connection string split by spaces", () => {
+    const url = `${"mongodb" + ": //"}app: ${rep("a", 6)}1${rep("b", 5)}@db8 . example. com:5432/main`;
+    expect(covered(`DATABASE URL=${url}`)).toEqual([url]);
+  });
+
+  it("covers a JWT with spaces around dots and inside segments", () => {
+    const jwt = `${"ey" + "J"}${rep("a", 10)} ${rep("b", 10)}. ${"ey" + "J"}${rep("c", 10)} ${rep("d", 10)}.${rep("e", 6)}@${rep("f", 6)}1`;
+    expect(covered(`Bearer ${jwt}" https://x.test`)).toEqual([jwt]);
+  });
+
+  it("covers an sk-ant key with a space inside", () => {
+    const key = `${"sk-" + "ant-"}${rep("a", 14)}1 ${rep("b", 20)}2`;
+    expect(covered(`key ${key} end`)).toEqual([key]);
+  });
+
+  it("covers a token with a stray character by its variable name", () => {
+    const value = `${"gh" + "p_"}${rep("a", 12)}@${rep("b", 20)}1`;
+    expect(covered(`GITHUB_TOKEN=${value}`)).toEqual([value]);
+    const garbled = `${"5" + "G. 6] -"}${mix}. ${mix}`;
+    expect(covered(`SENDGRID API KEY=${garbled}`)).toEqual([garbled]);
+  });
+
+  it("accepts O and 0 confusion in an AWS key id", () => {
+    const id = `${"AK" + "IA"}${rep("A", 8)}0${rep("B", 7)}`;
+    expect(covered(id)).toEqual([id]);
+  });
+
+  it("leaves URLs without a password, prose and identifiers alone", () => {
+    for (const text of [
+      "APP URL=https://shop.example. com",
+      "postgres://localhost:5432/main",
+      "token: expires in 5 minutes",
+      "key: press enter to continue",
+      "token_url: https://auth.example.com/oauth2/token",
+      "const apiKey = getUserAccountSettingsHandler",
+      "secret = getUserAccountSettingsHandler2(config)",
+      "monkey=abcdefghijklmnop1234 and the Bearer scheme",
+    ]) {
+      expect(covered(text), text).toEqual([]);
+    }
+  });
+});
