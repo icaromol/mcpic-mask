@@ -8,10 +8,11 @@ interface Job {
 const jobs: Job[] = [];
 let logger: (message: { status: string; progress: number }) => void;
 const terminate = vi.fn(async () => {});
-const createWorker = vi.fn(async (_langs: string, _oem: number, options) => {
+const reinitialize = vi.fn(async (_langs: string) => {});
+const createWorker = vi.fn(async (_langs: string[], _oem: number, options) => {
   logger = options.logger;
   return {
-    reinitialize: vi.fn(async () => {}),
+    reinitialize,
     terminate,
     // Like Tesseract.js, a recognize that never gets an answer just stays pending.
     recognize: () =>
@@ -78,6 +79,16 @@ describe("recognizeImage", () => {
     first.abort();
     await flush();
     expect(createWorker).toHaveBeenCalledTimes(1);
+  });
+
+  it("terminates a worker whose language data does not load", async () => {
+    const { recognizeImage } = await import("./engine");
+    reinitialize.mockRejectedValueOnce(new Error("no such file"));
+
+    await expect(
+      recognizeImage(image, ["eng"], assets, undefined, undefined),
+    ).rejects.toThrow("no such file");
+    expect(terminate).toHaveBeenCalledOnce();
   });
 
   describe("idle worker", () => {

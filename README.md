@@ -2,7 +2,7 @@
 
 Hide secrets in screenshots. Load an image, let shotmask find the passwords, keys and text you want hidden, cover them, download the result. Free, no account, no watermark. Your image stays on your device. Loading by URL is fetched by your browser straight from the image's own server (see Privacy).
 
-> **Status: the web app works in the browser.** Built: loading by file, drag and drop, paste and URL; OCR and rules detection with review of every box; your own words and patterns; solid, label, hatch, replacement text, pixelate and blur covers; export to PNG, JPG and WebP. Not built: the MCP server (see the end of this file) and any visit counting. The plan is in [docs/product/backlog.md](docs/product/backlog.md), the decisions in [docs/product/decisions.md](docs/product/decisions.md).
+> **Status: the web app works in the browser.** Built: loading by file, drag and drop, paste and URL; OCR and rules detection with review of every box; your own words and patterns; solid, label, hatch, replacement text, pixelate and blur covers; export to PNG, JPG and WebP. The MCP tool is in the package (see [MCP tool](#mcp-tool)). Not built: any visit counting. The plan is in [docs/product/backlog.md](docs/product/backlog.md), the decisions in [docs/product/decisions.md](docs/product/decisions.md).
 
 shotmask is a sister project of [Blur My Image](https://github.com/icaromol/blur-my-image-online-and-free). Blurring is not redaction: blurred or pixelated text can often be recovered. shotmask exists to do the job properly, with covers that remove the original pixels.
 
@@ -74,9 +74,9 @@ Then open `http://localhost:8080`. The container sends the same security headers
 
 shotmask deals only with protecting confidential information in images. It is not a general image editor, and it does not edit or upload to anything.
 
-## Planned after the web app works end to end
+## MCP tool
 
-- **MCP server** for the text and rules logic only. It never receives an image.
+`@mcpic/mask/mcp` exports the `mask_redact` tool definition for the mcpic MCP server. It takes the absolute path of a local image, runs OCR and the same detection rules in Node, covers what it finds in the pixels and writes a new file, `<name>-redacted` next to the image or `output_path`. It never overwrites a file unless asked, writes nothing when it finds nothing, and answers with categories and positions, not the text. The OCR language data ships in the package, so nothing is sent over the network.
 
 ## License
 

@@ -39,6 +39,16 @@
       }
     },
     {
+      "includes": ["src/mcp/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noNodejsModules": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["src/core/**", "!src/core/**/*.test.ts"],
       "linter": {
         "rules": {
@@ -53,7 +63,8 @@
                       "vue-i18n",
                       "virtual:*",
                       "**/ui/**",
-                      "**/browser/**"
+                      "**/browser/**",
+                      "**/mcp/**"
                     ],
                     "message": "The core is the engine: no DOM, no UI."
                   }

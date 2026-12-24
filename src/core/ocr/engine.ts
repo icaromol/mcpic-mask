@@ -60,12 +60,18 @@ async function start(languages: string, assets: OcrAssets): Promise<Loaded> {
     logger: onLog,
     errorHandler: (error: unknown) => fail(new Error(String(error))),
   };
-  // If this fails, the half-started worker is unreachable (Tesseract.js only returns its
-  // handle on success), so it cannot be terminated and idles until the page closes.
+  // Tesseract.js only returns a worker's handle on success, and a worker nobody holds keeps a
+  // Node process alive. So it starts with no language, and the data loads once we hold it.
   const worker = await Promise.race([
-    createWorker(languages, OEM.LSTM_ONLY, options),
+    createWorker([], OEM.LSTM_ONLY, options),
     failed,
   ]);
+  try {
+    await Promise.race([worker.reinitialize(languages), failed]);
+  } catch (error) {
+    await worker.terminate();
+    throw error;
+  }
   return { worker, languages };
 }
 

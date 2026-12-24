@@ -8,6 +8,8 @@ SM-001, SM-002, SM-003, SM-004, SM-010, SM-011, SM-012, SM-013, SM-014, SM-020, 
 
 ## Now
 
+SM-044: OCR and covers run in Node, and the package exports the `mask_redact` tool at `@mcpic/mask/mcp`, installable from Git. Waiting for review; the single mcpic server does not load it yet.
+
 Layer 0 is done and on `main` (SM-001 `a8d8fca`, SM-002 `6096d0b`, SM-003 `cc729bb`, SM-004 `c42b23c`; CI, release-please and Dependabot passed; the `main` ruleset is applied and active). `shotmask.vercel.app` serves the shell in production with the 8 security headers.
 
 Layer 1 and SM-021:

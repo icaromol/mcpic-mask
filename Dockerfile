@@ -11,7 +11,8 @@ RUN apt-get update \
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN v=$(node -p "require('./package.json').packageManager.slice(5)") \
     && npm install --global --allow-scripts=pnpm "pnpm@$v"
-RUN pnpm install --frozen-lockfile
+# No sources yet, so `prepare` (the package build) cannot run; no dependency runs a script either.
+RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY . .
 RUN pnpm build && node docker/headers-conf.ts > shotmask-headers.conf
 

@@ -8,5 +8,5 @@
     "noImplicitOverride": true
   },
   "include": ["src/**/*.ts", "src/**/*.vue"],
-  "exclude": ["src/core/globals.d.ts", "src/**/*.node.test.ts"]
+  "exclude": ["src/core/globals.d.ts", "src/mcp/**", "src/**/*.node.test.ts"]
 }
