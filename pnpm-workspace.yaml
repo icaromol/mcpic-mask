@@ -11,3 +11,5 @@ allowBuilds:
   esbuild: false
   # tesseract.js only runs opencollective-postinstall (a donation banner); not needed.
   tesseract.js: false
+  # onnxruntime-web depends on protobufjs, whose install script only checks version specs.
+  protobufjs: false

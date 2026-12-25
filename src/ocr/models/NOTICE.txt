@@ -1,3 +1,17 @@
+PP-OCRv6_small_det.ort, PP-OCRv6_small_rec.ort and ppocrv6_dict.txt are the PP-OCRv6 small
+text detection and recognition models of PaddleOCR (https://github.com/PaddlePaddle/PaddleOCR,
+Copyright PaddlePaddle Authors), converted to ONNX Runtime format by the ppu-paddle-ocr-models
+project. The files are unmodified copies of that conversion.
+
+Source:  https://huggingface.co/snowfluke/ppu-paddle-ocr-models
+Commit:  b703cc4d45acb2fd6efa0f1de1abc2c6d2938730
+License: Apache License 2.0 (LICENSE-APACHE-2.0.txt)
+
+SHA-256:
+c21be8d8268f0f45e2693b1d52432a290a56d008f6c1ff28b4baa7c35bab250e  PP-OCRv6_small_det.ort
+40bccd9fa3ae2d14d724bf9d020c8f0edfc801489477b92f7449162a538366df  PP-OCRv6_small_rec.ort
+41557512862dfe31970cf22407742b629725461dd84c0d8771bde9c87c2202c8  ppocrv6_dict.txt
+
 eng.traineddata.gz and por.traineddata.gz are the unmodified `eng.traineddata` and
 `por.traineddata` files of tesseract-ocr/tessdata_fast (the fast integer LSTM models),
 compressed with `gzip -9 -n`.
