@@ -2,7 +2,7 @@
 
 Hide secrets in screenshots. Load an image, let shotmask find the passwords, keys and text you want hidden, cover them, download the result. Free, no account, no watermark. Your image stays on your device. Loading by URL is fetched by your browser straight from the image's own server (see Privacy).
 
-> **Status: experimental.** mask can miss text and cover the wrong place, and no tool finds everything. You have to review the whole image yourself before you share it.
+> **Review before you share.** mask can miss text and cover the wrong place, and no tool finds everything. You have to review the whole image yourself before you share it.
 >
 > The web app works in the browser. Built: loading by file, drag and drop, paste and URL; OCR and rules detection with review of every box; your own words and patterns; solid, label, hatch, replacement text, pixelate and blur covers; export to PNG, JPG and WebP. The MCP tool is in the package (see [MCP tool](#mcp-tool)). Not built: any visit counting. The plan is in [docs/product/backlog.md](docs/product/backlog.md), the decisions in [docs/product/decisions.md](docs/product/decisions.md).
 
