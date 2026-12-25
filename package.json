@@ -1,6 +1,6 @@
 {
   "name": "@mcpic/mask",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "description": "Hide secrets in screenshots, locally: OCR and detection engine plus the mask_redact MCP tool",
   "keywords": [
     "redact",
@@ -56,7 +56,7 @@
     "dist-core"
   ],
   "engines": {
-    "node": ">=26"
+    "node": ">=24"
   },
   "scripts": {
     "dev": "vite",
