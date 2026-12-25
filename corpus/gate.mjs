@@ -23,10 +23,6 @@ const { values, positionals: ids } = parseArgs({
 const dir = values.dir
   ? resolve(values.dir)
   : fileURLToPath(new URL("./subset/", import.meta.url));
-const assets = {
-  langPath: fileURLToPath(new URL("../dist-core/ocr/models", import.meta.url)),
-};
-
 const truths = readdirSync(dir)
   .filter((name) => name.endsWith(".json"))
   .sort()
@@ -47,11 +43,7 @@ let noisy = 0;
 for (const truth of truths) {
   const clean = truth.secrets.length === 0;
   if (!clean && ids.length && !ids.includes(truth.id)) continue;
-  const result = await recognizeImage(
-    readFileSync(join(dir, truth.image)),
-    ["eng", "por"],
-    assets,
-  );
+  const result = await recognizeImage(readFileSync(join(dir, truth.image)));
   const found = foundInText(result, truth, ["secrets", ...PERSONAL_CATEGORIES]);
   const score = scoreImage(truth, result.text, found, 0);
   if (values.text) console.log(`--- ${truth.id}\n${result.text}\n---`);
