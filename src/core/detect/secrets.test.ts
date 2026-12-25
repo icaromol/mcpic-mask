@@ -296,6 +296,49 @@ describe("detectSecrets: OCR noise", () => {
     expect(covered(id)).toEqual([id]);
   });
 
+  it("covers a connection string whose host is a bracketed IPv6 address", () => {
+    for (const host of [
+      "[::1]:6379",
+      "[2001:db8::1]:5432/main",
+      "[fe80::1]/db",
+    ]) {
+      const url = `${"postgres" + "://"}app:${rep("a", 6)}1@${host}`;
+      expect(covered(`DATABASE_URL=${url} now`)).toEqual([url]);
+    }
+  });
+
+  it("stops a connection string at the sentence that follows it", () => {
+    const url = `${"redis" + "://"}app:${rep("a", 6)}1@cache.example.com`;
+    expect(covered(`see ${url}. Then restart`)).toEqual([`${url}.`]);
+  });
+
+  it("stops the value of a secret line at a trailing comment", () => {
+    const value = `${"gh" + "p_"}${rep("a", 12)}@${rep("b", 20)}1`;
+    expect(covered(`API_TOKEN=${value} # rotate monthly`)).toEqual([value]);
+    expect(covered(`SECRET_KEY: ${value} // used by billing`)).toEqual([value]);
+  });
+
+  it("leaves timestamps, tokenizer names and boolean settings alone", () => {
+    for (const text of [
+      "cache_key: 2024-05-01T10:22:31Z",
+      "cache_key=report-2024-05-01T10:22:31.512+00:00",
+      "tokenizer: bert-base-uncased-v2.1.0",
+      'tokenizer = "cl100k_base.tiktoken-v2"',
+      "keyboard: layout-us-intl-v2.1.0.final",
+      "reset_password: true",
+      "must_reset_password=false",
+      '"password": "no",',
+      "password: off",
+    ]) {
+      expect(covered(text), text).toEqual([]);
+    }
+  });
+
+  it("still marks a password that merely starts like a boolean", () => {
+    expect(covered("password: true1pass")).toEqual(["true1pass"]);
+    expect(covered("password: nonesuch")).toEqual(["nonesuch"]);
+  });
+
   it("leaves URLs without a password, prose and identifiers alone", () => {
     for (const text of [
       "APP URL=https://shop.example. com",

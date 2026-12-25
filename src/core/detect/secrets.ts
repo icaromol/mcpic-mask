@@ -56,14 +56,14 @@ export const rules: readonly Rule[] = [
     id: "connection-string",
     category: "connection-string",
     pattern:
-      /\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis|rediss|amqps?|mssql): ?\/\/ ?[^\s:/@]+: ?[^\s@]+@[\w-]+(?:\s*\.\s*[\w-]+)*\S*/gi,
+      /\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis|rediss|amqps?|mssql): ?\/\/ ?[^\s:/@]+: ?[^\s@]+@(?:\[[\da-f:.]+\]|[\w-]+(?:\s*\.(?:(?=\S)|\s+(?-i:(?![A-Z])))[\w-]+)*)\S*/gi,
   },
   {
     // A secret-looking name whose value OCR may have garbled anywhere, spaces included.
     id: "secret-line",
     category: "api-key",
     pattern:
-      /(?<![a-z\d])(?:key|secret|token)\w*(?: \w+)?\s*[:=][ \t]*([^\n]*[^\s])/dgi,
+      /(?<![a-z\d])(?:key|secret|token)s?(?![a-z])\w*(?: \w+)?\s*[:=][ \t]*((?:(?![ \t]+(?:#|\/\/))[^\n])*[^\s])/dgi,
     // A clean single token is left to the token rules.
     validate: (value) =>
       /[^\w+/=-]/.test(value) &&
@@ -74,7 +74,7 @@ export const rules: readonly Rule[] = [
             c.length >= 16 &&
             /[a-z]/i.test(c) &&
             /\d/.test(c) &&
-            !/^\/|\/\/|\(/.test(c),
+            !/^\/|\/\/|\(|\d{4}-\d\d-\d\d|\d\d:\d\d/.test(c),
         ),
   },
   // gitleaks: aws-access-token
@@ -108,7 +108,8 @@ export const rules: readonly Rule[] = [
     category: "password",
     pattern:
       /(?<![a-z\d])(?:password|passwd|passphrase|pwd|senha)\s*[:=]\s*(?:"([^"\n]+)"|'([^'\n]+)'|([^\s"']+))/dgi,
-    validate: (value) => !/^[*•x]+$/i.test(value),
+    validate: (value) =>
+      !/^(?:[*•x]+|true|false|yes|no|on|off|null|none)\W*$/i.test(value),
   },
   {
     id: "card-number",
