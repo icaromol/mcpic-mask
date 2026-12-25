@@ -48,7 +48,7 @@ describe("page CSP", () => {
     expect(withHttps).toEqual(["connect-src 'self' https:"]);
   });
 
-  it("allows WebAssembly compilation for the OCR core, in script-src only", () => {
+  it("allows WebAssembly compilation for the OCR runtime, in script-src only", () => {
     expect(csp).toContain("script-src 'self' 'wasm-unsafe-eval';");
     expect(csp.match(/wasm-unsafe-eval/g)).toHaveLength(1);
   });

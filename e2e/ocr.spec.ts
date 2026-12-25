@@ -1,32 +1,34 @@
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { expect, type Page, test } from "@playwright/test";
-import { detectSecrets } from "../src/core/detect/secrets";
-import { boxesForRange } from "../src/core/ocr/boxes";
-import type { OcrResult } from "../src/core/ocr/types";
+import { canvasLabel, findSecrets, loadViaPicker, ocrPng } from "./support";
 
-// The harness page exists only in `vite build --mode e2e` (see playwright.config.ts).
-const HARNESS = "/src/testing/ocr-harness.html";
+test.describe.configure({ timeout: 150_000 });
 
-const png = readFileSync(
-  fileURLToPath(new URL("./fixtures/ocr-sample.png", import.meta.url)),
-);
-const base64 = png.toString("base64");
+// Everything the OCR needs lives under /assets/ocr/: the client chunk, the worker, and a
+// content-hashed directory with the models, the dictionary, the wasm and the notices.
+const OCR_PATH = /\/assets\/ocr\//;
+const HASHED = /\/assets\/ocr\/[0-9a-f]{10}\//;
+const LOADED = [
+  "PP-OCRv6_small_det.ort",
+  "PP-OCRv6_small_rec.ort",
+  "ppocrv6_dict.txt",
+  "ort-wasm-simd-threaded.wasm",
+];
+const NOTICES = [
+  "LICENSE-APACHE-2.0.txt",
+  "NOTICE.models.txt",
+  "NOTICE.runtime.txt",
+  "LICENSE.ppu-paddle-ocr.txt",
+  "LICENSE.ppu-ocv.txt",
+];
 
-// Drawn at x=30, y=30/90/150 with a 36px font on an 820x240 canvas (make-ocr-fixture.ts).
-const PASSWORD_LINE = { top: 80, bottom: 140 };
-
-interface Seen {
-  url: string;
-  method: string;
-  hasBody: boolean;
-}
+const find = (page: Page) =>
+  page.getByRole("button", { name: "Find sensitive text" });
 
 function watch(page: Page) {
-  const requests: Seen[] = [];
+  const requests: { url: string; method: string; hasBody: boolean }[] = [];
+  const responses: { url: string; headers: Record<string, string> }[] = [];
+  const workers: string[] = [];
   const problems: string[] = [];
-  const pageErrors: string[] = [];
-  const csp: string[] = [];
   page.context().on("request", (request) => {
     requests.push({
       url: request.url(),
@@ -34,156 +36,190 @@ function watch(page: Page) {
       hasBody: request.postDataBuffer() !== null,
     });
   });
-  page.on("response", (response) => {
-    if (response.url().endsWith("/worker.min.js")) {
-      csp.push(response.headers()["content-security-policy"] ?? "");
-    }
+  page.context().on("response", (response) => {
+    responses.push({ url: response.url(), headers: response.headers() });
   });
+  page.on("worker", (worker) => workers.push(worker.url()));
   page.on("console", (message) => {
     if (message.type() === "error") problems.push(message.text());
   });
-  page.on("pageerror", (error) => {
-    problems.push(error.message);
-    pageErrors.push(error.message);
-  });
-  return { requests, problems, pageErrors, csp };
+  page.on("pageerror", (error) => problems.push(error.message));
+  const count = (name: string) =>
+    requests.filter((r) => new URL(r.url).pathname.endsWith(name)).length;
+  return { requests, responses, workers, problems, count };
 }
 
-function runOcr(page: Page): Promise<OcrResult> {
-  return page.evaluate(
-    (b64) =>
-      (
-        window as unknown as { runOcr: (b: string) => Promise<OcrResult> }
-      ).runOcr(b64),
-    base64,
+// What the page asks the browser to fetch ahead of time.
+function hints(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    [
+      ...document.querySelectorAll<HTMLLinkElement>(
+        'link[rel="modulepreload"], link[rel="preload"], link[rel="prefetch"]',
+      ),
+    ].map((link) => link.href),
   );
 }
 
-test.describe("OCR worker", () => {
-  test.setTimeout(120_000);
+test("nothing of the OCR is requested before an image is given, or before the run starts", async ({
+  page,
+}) => {
+  const seen = watch(page);
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  expect(seen.requests.filter((r) => OCR_PATH.test(r.url))).toEqual([]);
+  expect((await hints(page)).filter((href) => OCR_PATH.test(href))).toEqual([]);
 
-  test("reads the text and maps matches to boxes, all from the app's own origin", async ({
-    page,
-  }) => {
-    const seen = watch(page);
-    await page.goto(HARNESS);
-    const origin = new URL(page.url()).origin;
-    expect(seen.requests.filter((r) => r.url.includes("/ocr/"))).toEqual([]);
+  await loadViaPicker(page, "ocr-sample.png", ocrPng);
+  await expect(page.getByLabel(canvasLabel.en)).toBeVisible();
+  await expect(find(page)).toBeEnabled();
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(1000);
+  expect(seen.requests.filter((r) => OCR_PATH.test(r.url))).toEqual([]);
+  expect((await hints(page)).filter((href) => OCR_PATH.test(href))).toEqual([]);
+  expect(seen.workers).toEqual([]);
 
-    const result = await runOcr(page);
+  await findSecrets(page);
+  expect(
+    seen.requests.filter((r) => OCR_PATH.test(r.url)).length,
+  ).toBeGreaterThan(0);
+  expect(seen.problems).toEqual([]);
+});
 
-    expect(result.text).toContain("password=hunter2");
-    expect(result.text).toContain("jane.doe@example.com");
+test("a full detection run reads the image in a worker and stays on the app's own origin", async ({
+  page,
+}) => {
+  const seen = watch(page);
+  await page.goto("/");
+  const origin = new URL(page.url()).origin;
+  await loadViaPicker(page, "ocr-sample.png", ocrPng);
+  await expect(page.getByLabel(canvasLabel.en)).toBeVisible();
+  await findSecrets(page);
+  await expect(page.locator(".proposals li")).toHaveCount(2);
 
-    const password = result.words.find((w) => w.text === "password=hunter2");
-    expect(password).toBeDefined();
-    if (!password) return;
-    expect(password.confidence).toBeGreaterThan(50);
-    expect(password.bbox.x).toBeGreaterThanOrEqual(20);
-    expect(password.bbox.x).toBeLessThanOrEqual(40);
-    expect(password.bbox.y).toBeGreaterThanOrEqual(PASSWORD_LINE.top);
-    expect(password.bbox.y + password.bbox.height).toBeLessThanOrEqual(
-      PASSWORD_LINE.bottom,
+  // No request leaves the origin, and none carries a body.
+  for (const request of seen.requests) {
+    expect(request.url.startsWith(`${origin}/`), request.url).toBe(true);
+    expect(request.method, request.url).toBe("GET");
+    expect(request.hasBody, request.url).toBe(false);
+  }
+
+  // The OCR runs in one dedicated worker served from /assets/ocr/.
+  expect(seen.workers).toHaveLength(1);
+  expect(new URL(seen.workers[0] ?? "").pathname).toMatch(
+    /^\/assets\/ocr\/ocr-worker-[\w-]+\.js$/,
+  );
+
+  // Every file once, from one content-hashed directory (the cache headers of
+  // /assets/ are tested against vercel.json and nginx.conf).
+  const base = new Set<string>();
+  for (const name of LOADED) {
+    expect(seen.count(`/${name}`), name).toBe(1);
+    const response = seen.responses.find((r) =>
+      new URL(r.url).pathname.endsWith(`/${name}`),
     );
-    // 16 monospace characters of a 36px font are about 345px wide.
-    expect(password.bbox.width).toBeGreaterThan(300);
-    expect(password.bbox.width).toBeLessThan(400);
+    expect(response?.url, name).toMatch(HASHED);
+    base.add(new URL(response?.url ?? "").pathname.replace(/\/[^/]+$/, ""));
+  }
+  expect(base.size).toBe(1);
 
-    const matches = detectSecrets(result.text);
-    const secret = matches.find((m) => m.category === "password");
-    expect(secret).toBeDefined();
-    if (!secret) return;
-    const boxes = boxesForRange(result, secret.offset, secret.length);
-    expect(boxes).toHaveLength(1);
-    expect(boxes[0]?.y).toBeGreaterThanOrEqual(PASSWORD_LINE.top);
-    expect(boxes[0]?.width).toBeGreaterThan(100);
+  // The worker runs under the page's CSP: wasm may compile, nothing may eval.
+  const csp = seen.responses.find((r) => /\/ocr-worker-/.test(r.url))?.headers[
+    "content-security-policy"
+  ];
+  expect(csp).toContain("'wasm-unsafe-eval'");
+  expect(csp).not.toMatch(/'unsafe-eval'/);
+  expect(csp).not.toMatch(/script-src[^;]*blob:/);
 
-    const email = result.words.find((w) => w.text === "jane.doe@example.com");
-    expect(email?.bbox.y).toBeGreaterThan(PASSWORD_LINE.bottom);
+  // The licences and notices ship next to the files.
+  const [directory] = base;
+  for (const name of NOTICES) {
+    const response = await page.request.get(`${origin}${directory}/${name}`);
+    expect(response.ok(), name).toBe(true);
+    expect(await response.text(), name).not.toContain("<!doctype");
+  }
+  expect(seen.problems).toEqual([]);
+});
 
-    // Nothing but GET requests for same-origin static files, none with a body.
-    const urls = seen.requests.map((r) => r.url);
-    for (const request of seen.requests) {
-      expect(
-        request.url.startsWith(origin),
-        `Unexpected request: ${request.url}`,
-      ).toBe(true);
-      expect(request.method).toBe("GET");
-      expect(request.hasBody).toBe(false);
-    }
-    for (const file of [
-      "/worker.min.js",
-      "/eng.traineddata.gz",
-      "/por.traineddata.gz",
-    ]) {
-      expect(urls.some((u) => new URL(u).pathname.endsWith(file))).toBe(true);
-    }
-    expect(urls.some((u) => /\/tesseract-core-.*lstm\.wasm\.js$/.test(u))).toBe(
-      true,
-    );
-    expect(urls.some((u) => u.includes("sample"))).toBe(false);
-
-    // The worker runs under the page's CSP, including wasm-unsafe-eval, and nothing broke it.
-    expect(seen.csp[0]).toContain("'wasm-unsafe-eval'");
-    expect(seen.problems).toEqual([]);
+test("shows the bytes downloaded, not a spinner", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
   });
-
-  test("aborting once the worker has started loading leaves one worker and no page error", async ({
-    page,
-  }) => {
-    const seen = watch(page);
-    await page.goto(HARNESS);
-    const outcome = await page.evaluate(
-      (b64) =>
-        (
-          window as unknown as {
-            runOcrAborted: (b: string, phase: "loading") => Promise<string>;
-          }
-        ).runOcrAborted(b64, "loading"),
-      base64,
-    );
-    expect(outcome).toBe("AbortError");
-
-    const result = await runOcr(page);
-    expect(result.text).toContain("password=hunter2");
-
-    // One worker script and one fetch of each language file: no second worker was started.
-    const count = (name: string) =>
-      seen.requests.filter((r) => new URL(r.url).pathname.endsWith(name))
-        .length;
-    expect(count("/worker.min.js")).toBe(1);
-    expect(count("/eng.traineddata.gz")).toBe(1);
-    expect(count("/por.traineddata.gz")).toBe(1);
-    expect(seen.pageErrors).toEqual([]);
-    expect(seen.problems).toEqual([]);
+  await page.route("**/PP-OCRv6_small_rec.ort", async (route) => {
+    await held;
+    await route.continue().catch(() => {});
   });
+  await page.goto("/");
+  await loadViaPicker(page, "ocr-sample.png", ocrPng);
+  await find(page).click();
 
-  test("aborting during recognition starts a fresh worker for the next call", async ({
-    page,
-  }) => {
-    const seen = watch(page);
-    await page.goto(HARNESS);
-    const warm = await runOcr(page);
-    expect(warm.text).toContain("password=hunter2");
+  // The other files are in, the largest model is not: a bit over half of the bytes.
+  const bar = page.getByRole("progressbar");
+  await expect
+    .poll(() => bar.evaluate((el) => (el as HTMLProgressElement).value))
+    .toBeGreaterThan(40);
+  expect(
+    await bar.evaluate((el) => (el as HTMLProgressElement).value),
+  ).toBeLessThan(70);
+  await expect(page.getByTestId("detect-status")).toContainText(
+    "Downloading the text recognition models",
+  );
 
-    const outcome = await page.evaluate(
-      (b64) =>
-        (
-          window as unknown as {
-            runOcrAborted: (b: string, phase: "recognizing") => Promise<string>;
-          }
-        ).runOcrAborted(b64, "recognizing"),
-      base64,
-    );
-    expect(outcome).toBe("AbortError");
-
-    const result = await runOcr(page);
-    expect(result.text).toContain("password=hunter2");
-    // The aborted worker was terminated, so the next call fetched a second one.
-    const workers = seen.requests.filter((r) =>
-      new URL(r.url).pathname.endsWith("/worker.min.js"),
-    );
-    expect(workers).toHaveLength(2);
-    expect(seen.pageErrors).toEqual([]);
+  release();
+  await expect(page.getByTestId("proposal-count")).toBeVisible({
+    timeout: 90_000,
   });
+});
+
+test("cancelling the download keeps one worker and one fetch of each file for the next run", async ({
+  page,
+}) => {
+  const seen = watch(page);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/PP-OCRv6_small_rec.ort", async (route) => {
+    await held;
+    await route.continue().catch(() => {});
+  });
+  await page.goto("/");
+  await loadViaPicker(page, "ocr-sample.png", ocrPng);
+  await find(page).click();
+  await expect(page.getByRole("progressbar")).toBeVisible();
+
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByTestId("detect-status")).toContainText(
+    "Detection cancelled",
+  );
+  await expect(find(page)).toBeEnabled();
+  release();
+
+  await findSecrets(page);
+  expect(seen.workers).toHaveLength(1);
+  for (const name of LOADED) expect(seen.count(`/${name}`), name).toBe(1);
+  expect(seen.problems).toEqual([]);
+});
+
+test("a download that failed is tried again on the next run", async ({
+  page,
+}) => {
+  let failures = 1;
+  await page.route("**/PP-OCRv6_small_det.ort", (route) =>
+    failures-- > 0 ? route.abort() : route.continue(),
+  );
+  await page.goto("/");
+  await loadViaPicker(page, "ocr-sample.png", ocrPng);
+  await find(page).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Detection did not work",
+    {
+      timeout: 60_000,
+    },
+  );
+  await expect(find(page)).toBeEnabled();
+
+  await findSecrets(page);
+  await expect(page.locator(".proposals li")).toHaveCount(2);
+  await expect(page.getByRole("alert")).toHaveCount(0);
 });

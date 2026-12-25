@@ -29,7 +29,7 @@ Load an image, mark a rectangle by hand, solid-box cover, export PNG.
 
 | ID | Item | Lane | Status | Depends on |
 | --- | --- | --- | --- | --- |
-| SM-020 | OCR in a worker, loaded on demand, outside the initial budget; light model first (D-001, D-002). The model file is served from the app's own domain, no third-party CDN. Merged to `main` (`e6bcb21`, PR #23): Tesseract.js 7 in a worker, `tessdata_fast` eng/por self-hosted, `wasm-unsafe-eval` added to `script-src`, abort-safe serialised engine, e2e on the production bundle plus a harness page. Wired into the UI by SM-024 (PR #27) | ui | Done | Layer 1 |
+| SM-020 | OCR in a worker, loaded on demand, outside the initial budget; light model first (D-001, D-002). The model file is served from the app's own domain, no third-party CDN. Merged to `main` (`e6bcb21`, PR #23): the OCR in a worker (now PaddleOCR PP-OCRv6 small on `onnxruntime-web`, self-hosted), `wasm-unsafe-eval` added to `script-src`, abort-safe serialised engine, e2e on the production bundle plus a harness page. Wired into the UI by SM-024 (PR #27) | ui | Done | Layer 1 |
 | SM-021 | Pure rules module: secrets, tokens, keys, Luhn, entropy, `password=` / `senha:`. Merged to `main` (`2d0002b`, PR #6), released in `v0.2.0` (`c8a9b59`); the Reviewer approved it in BLU-350 | ui | Done | SM-002 |
 | SM-022 | User-typed text to hide (words, phrases, regex) | ui | Idea | SM-020 |
 | SM-023 | Personal data (e-mail, phone, CPF/CNPJ, IBAN, IP), toggle per category | ui | Idea | SM-021 |

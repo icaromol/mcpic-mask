@@ -83,7 +83,7 @@
   },
   "detect": {
     "title": "Detecção",
-    "hint": "Lê o texto da imagem no seu dispositivo e procura os tipos abaixo: credenciais como senhas, chaves de API e tokens, e dados pessoais. Na primeira vez, carrega o modelo de reconhecimento de texto deste site, alguns MB.",
+    "hint": "Lê o texto da imagem no seu dispositivo e procura os tipos abaixo: credenciais como senhas, chaves de API e tokens, e dados pessoais. Na primeira vez, baixa os modelos de reconhecimento de texto deste site, até 46 MB, e o navegador os guarda para a próxima.",
     "kindsTitle": "Procurar",
     "kinds": {
       "secrets": "Senhas, chaves e tokens",
@@ -118,15 +118,9 @@
         "limit": "Até {max} itens. Remova um antes."
       }
     },
-    "language": "Texto escrito em",
-    "languages": {
-      "eng": "Inglês",
-      "por": "Português",
-      "both": "Inglês e português"
-    },
     "find": "Encontrar texto sensível",
     "cancel": "Cancelar",
-    "loading": "Carregando o modelo de reconhecimento de texto…",
+    "loading": "Baixando os modelos de reconhecimento de texto…",
     "recognizing": "Lendo o texto da imagem…",
     "cancelled": "Detecção cancelada. Você ainda pode marcar regiões à mão.",
     "found": "Caixas encontradas: {count}. Revise cada uma antes de cobrir qualquer coisa.",
@@ -246,7 +240,7 @@
       "find": {
         "title": "Encontrar",
         "summary": "O OCR encontra segredos, dados pessoais comuns e o texto que você digitar; você revisa cada caixa.",
-        "detail": "Escolha Encontrar texto sensível com uma imagem aberta, depois de ligar ou desligar cada tipo. O OCR roda no seu dispositivo e carrega sob demanda, alguns MB deste site. As regras procuram chaves de API e tokens, strings de alta entropia, linhas de senha, JWTs, chaves privadas, connection strings e números de cartão (Luhn), e dados pessoais: e-mails, telefones (formatos internacional e brasileiro), CPF, CNPJ e IBAN (dígitos verificadores validados) e endereços IP (IPv4 e IPv6). Cada ocorrência vira uma caixa que você aceita ou descarta, e nada é coberto até você aceitar. O OCR pode ler errado e as regras podem deixar passar algum formato, então desenhe uma região à mão sobre o resto. Você também pode digitar palavras, frases ou padrões (regex) a esconder, e cada ocorrência vira uma caixa. Os padrões usam a sintaxe RE2 e têm limite de tamanho e complexidade para não travar a página; o que você digita fica na memória e nunca é salvo nem enviado."
+        "detail": "Escolha Encontrar texto sensível com uma imagem aberta, depois de ligar ou desligar cada tipo. O OCR roda no seu dispositivo e carrega sob demanda, até 46 MB deste site na primeira vez. As regras procuram chaves de API e tokens, strings de alta entropia, linhas de senha, JWTs, chaves privadas, connection strings e números de cartão (Luhn), e dados pessoais: e-mails, telefones (formatos internacional e brasileiro), CPF, CNPJ e IBAN (dígitos verificadores validados) e endereços IP (IPv4 e IPv6). Cada ocorrência vira uma caixa que você aceita ou descarta, e nada é coberto até você aceitar. O OCR pode ler errado e as regras podem deixar passar algum formato, então desenhe uma região à mão sobre o resto. Você também pode digitar palavras, frases ou padrões (regex) a esconder, e cada ocorrência vira uma caixa. Os padrões usam a sintaxe RE2 e têm limite de tamanho e complexidade para não travar a página; o que você digita fica na memória e nunca é salvo nem enviado."
       },
       "cover": {
         "title": "Cobrir",

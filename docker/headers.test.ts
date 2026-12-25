@@ -41,9 +41,15 @@ describe("docker/nginx.conf", () => {
     }
   });
 
-  it("serves the OCR models as gzip data, never as encoded content", () => {
-    expect(nginx).toContain("application/gzip gz;");
-    expect(nginx).not.toMatch(/gzip_types[^;]*application\/gzip/);
+  it("caches everything under /assets/, the OCR files included, as immutable", () => {
+    const block = nginx.split(/^ {2}location \/assets\/ /m)[1] ?? "";
+    expect(block).toContain(
+      'add_header Cache-Control "public, max-age=31536000, immutable";',
+    );
+  });
+
+  it("compresses the OCR wasm in transit", () => {
+    expect(nginx).toMatch(/gzip_types[^;]*application\/wasm/);
   });
 });
 

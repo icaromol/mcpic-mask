@@ -9,8 +9,8 @@ import {
   type Truth,
 } from "../corpus/score.ts";
 
-// The small committed part of the OCR corpus (corpus/generate.ts --subset). The full
-// measurement is `pnpm measure:ocr`; this keeps the thresholds for the subset in CI.
+// The small committed part of the OCR corpus (corpus/generate.ts --subset): the browser
+// worker has to stay above the thresholds for it.
 const dir = fileURLToPath(new URL("../corpus/subset/", import.meta.url));
 const { subset } = JSON.parse(
   readFileSync(
@@ -30,7 +30,7 @@ test("the committed corpus subset stays above its OCR thresholds", async ({
   expect(truths.length).toBeGreaterThan(0);
 
   await page.goto(HARNESS);
-  const { images } = await runCorpus(page, dir, truths, "matched");
+  const { images } = await runCorpus(page, dir, truths);
 
   expect(failures(summarize(images), subset)).toEqual([]);
 });

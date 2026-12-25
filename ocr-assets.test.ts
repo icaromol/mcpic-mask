@@ -1,32 +1,42 @@
-import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { gunzipSync } from "node:zlib";
+import { statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { ocrAssets } from "./ocr-assets";
 
-// The pinned hashes are the ones in models/NOTICE.txt (tessdata_fast).
-const pinned = {
-  eng: "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
-  por: "c4932b937207a9514b7514d518b931a99938c02a28a5a5a553f8599ed58b7deb",
+// The plugin hooks are plain functions here: none of them uses the build context.
+const plugin = ocrAssets() as unknown as {
+  resolveId(id: string): string | undefined;
+  load(id: string): string | undefined;
 };
 
-describe("language data", () => {
-  for (const [language, sha256] of Object.entries(pinned)) {
-    it(`${language}.traineddata.gz holds the pinned tessdata_fast model`, () => {
-      const gz = readFileSync(
-        new URL(`./src/ocr/models/${language}.traineddata.gz`, import.meta.url),
-      );
-      const hash = createHash("sha256").update(gunzipSync(gz)).digest("hex");
-      expect(hash).toBe(sha256);
-    });
-  }
+function virtualModule(): {
+  ocrBase: string;
+  ocrFiles: Record<string, number>;
+} {
+  const id = plugin.resolveId("virtual:ocr-assets");
+  const source = plugin.load(id ?? "") ?? "";
+  const exports = [...source.matchAll(/export const (\w+) = (.*);/g)];
+  return Object.fromEntries(
+    exports.map(([, name, value]) => [name, JSON.parse(value ?? "null")]),
+  ) as ReturnType<typeof virtualModule>;
+}
 
-  it("is credited in NOTICE.txt", () => {
-    const notice = readFileSync(
-      new URL("./src/ocr/models/NOTICE.txt", import.meta.url),
-      "utf8",
+describe("the OCR assets module", () => {
+  it("serves from the app's own directory in dev", () => {
+    expect(virtualModule().ocrBase).toBe("/ocr");
+  });
+
+  it("lists the files the worker downloads, each with its size on disk", () => {
+    const { ocrFiles } = virtualModule();
+    expect(Object.keys(ocrFiles).sort()).toEqual([
+      "PP-OCRv6_small_det.ort",
+      "PP-OCRv6_small_rec.ort",
+      "ort-wasm-simd-threaded.wasm",
+      "ppocrv6_dict.txt",
+    ]);
+    for (const size of Object.values(ocrFiles)) expect(size).toBeGreaterThan(0);
+    const models = new URL("./src/ocr/models/", import.meta.url);
+    expect(ocrFiles["PP-OCRv6_small_rec.ort"]).toBe(
+      statSync(new URL("PP-OCRv6_small_rec.ort", models)).size,
     );
-    for (const sha256 of Object.values(pinned)) {
-      expect(notice).toContain(sha256);
-    }
   });
 });

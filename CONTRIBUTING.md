@@ -43,9 +43,8 @@ The project provides these scripts:
 | `pnpm test` | Unit tests |
 | `pnpm test:e2e` | End-to-end tests, including accessibility and the network check |
 | `pnpm build` | Production build |
-| `pnpm measure:ocr` | Generate the fake-secret corpus, run the OCR over it and rewrite `docs/ocr-accuracy.md` (heavy, not part of CI) |
-
-To compare another model, put its `eng.traineddata` and `por.traineddata` in a directory and run, once per model and under the shared lock: `OCR_MODEL_DIR=<dir> OCR_MODEL_LABEL=<name> pnpm exec playwright test --config playwright.measure.config.ts`. Results are kept in the git-ignored `corpus/results/`, and every run rewrites the "Models compared" tables of `docs/ocr-accuracy.md` from all the results there.
+| `pnpm size` | Size budgets of the build (run `pnpm build` first), including the on-demand OCR worker and wasm |
+| `pnpm build:core` then `node corpus/gate.mjs` | Run the Node OCR over the committed corpus subset and fail on a missed secret |
 
 Before you push, run `pnpm check`, `pnpm test` and `pnpm build`. Run `pnpm test:e2e` when you touch the interface, loading, detection, covers or export. A change to the interface must not break the accessibility tests: keyboard use, labels and contrast are part of the job.
 

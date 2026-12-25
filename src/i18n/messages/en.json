@@ -83,7 +83,7 @@
   },
   "detect": {
     "title": "Detection",
-    "hint": "Reads the text in the image on your device and looks for the kinds below: credentials such as passwords, API keys and tokens, and personal data. The first run loads the text recognition model from this site, a few MB.",
+    "hint": "Reads the text in the image on your device and looks for the kinds below: credentials such as passwords, API keys and tokens, and personal data. The first run downloads the text recognition models from this site, up to 46 MB, and your browser keeps them for next time.",
     "kindsTitle": "Look for",
     "kinds": {
       "secrets": "Passwords, keys and tokens",
@@ -118,15 +118,9 @@
         "limit": "Up to {max} entries. Remove one first."
       }
     },
-    "language": "Text written in",
-    "languages": {
-      "eng": "English",
-      "por": "Portuguese",
-      "both": "English and Portuguese"
-    },
     "find": "Find sensitive text",
     "cancel": "Cancel",
-    "loading": "Loading the text recognition model…",
+    "loading": "Downloading the text recognition models…",
     "recognizing": "Reading the text in the image…",
     "cancelled": "Detection cancelled. You can still mark regions by hand.",
     "found": "Boxes found: {count}. Review each one before anything is covered.",
@@ -246,7 +240,7 @@
       "find": {
         "title": "Find",
         "summary": "OCR finds secrets, common personal data and text you type; you review every box.",
-        "detail": "Choose Find sensitive text once an image is open, and switch each kind on or off first. The OCR runs on your device and loads on demand, a few MB from this site. Rules look for API keys and tokens, high-entropy strings, password lines, JWTs, private keys, connection strings and card numbers (Luhn), and for personal data: email addresses, phone numbers (international and Brazilian formats), CPF and CNPJ and IBAN (check digits validated) and IP addresses (IPv4 and IPv6). Each match is a box you accept or dismiss, and nothing is covered until you accept it. OCR can misread text and the rules can miss a format, so draw a region by hand over anything else. You can also type words, phrases or patterns (regex) to hide, and every occurrence becomes a box. Patterns use RE2 syntax and are limited in length and complexity so they cannot freeze the page; what you type stays in memory and is never saved or sent."
+        "detail": "Choose Find sensitive text once an image is open, and switch each kind on or off first. The OCR runs on your device and loads on demand, up to 46 MB from this site on the first run. Rules look for API keys and tokens, high-entropy strings, password lines, JWTs, private keys, connection strings and card numbers (Luhn), and for personal data: email addresses, phone numbers (international and Brazilian formats), CPF and CNPJ and IBAN (check digits validated) and IP addresses (IPv4 and IPv6). Each match is a box you accept or dismiss, and nothing is covered until you accept it. OCR can misread text and the rules can miss a format, so draw a region by hand over anything else. You can also type words, phrases or patterns (regex) to hide, and every occurrence becomes a box. Patterns use RE2 syntax and are limited in length and complexity so they cannot freeze the page; what you type stays in memory and is never saved or sent."
       },
       "cover": {
         "title": "Cover",

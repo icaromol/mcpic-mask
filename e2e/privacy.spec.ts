@@ -348,15 +348,18 @@ test("running detection sends no image data anywhere: only same-origin GETs of t
   const urls = (await log.settled()).map(
     (request) => new URL(request.url).pathname,
   );
-  for (const file of ["/worker.min.js", "/eng.traineddata.gz"]) {
+  for (const file of [
+    /\/assets\/ocr\/ocr-worker-[\w-]+\.js$/,
+    /\/assets\/ocr\/[0-9a-f]{10}\/PP-OCRv6_small_det\.ort$/,
+    /\/assets\/ocr\/[0-9a-f]{10}\/PP-OCRv6_small_rec\.ort$/,
+    /\/assets\/ocr\/[0-9a-f]{10}\/ppocrv6_dict\.txt$/,
+    /\/assets\/ocr\/[0-9a-f]{10}\/ort-wasm-simd-threaded\.wasm$/,
+  ]) {
     expect(
-      urls.some((path) => path.endsWith(file)),
-      file,
+      urls.some((path) => file.test(path)),
+      String(file),
     ).toBe(true);
   }
-  expect(
-    urls.some((path) => /\/tesseract-core-.*lstm\.wasm\.js$/.test(path)),
-  ).toBe(true);
   expect(context.serviceWorkers()).toEqual([]);
   await expectNothingLeft(log, origin, [ocrPng]);
   for (const request of await log.settled()) {

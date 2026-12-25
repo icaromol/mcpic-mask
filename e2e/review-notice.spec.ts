@@ -35,8 +35,6 @@ for (const locale of ["en", "pt-BR"] as const) {
       await expect(notice).toHaveText(`${title} ${body}`);
       await expect(button).toHaveAccessibleDescription(`${title} ${body}`);
 
-      // The Portuguese model misreads the sample's e-mail address; the password line is enough.
-      await page.locator("#detect-language").selectOption("eng");
       await findSecrets(page);
       await expect(notice).toHaveText(`${title} ${body}`);
       await expect(page.getByText(body)).toHaveCount(1);

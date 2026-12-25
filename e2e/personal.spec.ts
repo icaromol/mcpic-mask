@@ -135,8 +135,6 @@ test.describe("pt-BR", () => {
     const group = page.getByRole("group", { name: "Procurar" });
     await expect(group.getByRole("checkbox")).toHaveCount(6);
     await group.getByLabel("Telefones").uncheck();
-    // The fixture is English text; the Portuguese model misreads the e-mail address.
-    await page.getByLabel("Texto escrito em").selectOption("eng");
     await findSecrets(page);
     await expect(items(page)).toHaveText([
       /^1\. Endereço de e-mail/,

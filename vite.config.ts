@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import VueI18nPlugin from "@intlify/unplugin-vue-i18n/vite";
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vitest/config";
-import { ocrAssets } from "./ocr-assets.ts";
+import { ocrAssets, ortWasmFromBytes } from "./ocr-assets.ts";
 import { pageHeaders } from "./security-headers.ts";
 
 export default defineConfig({
@@ -21,6 +21,21 @@ export default defineConfig({
       fullInstall: false,
     }),
   ],
+  resolve: {
+    // The wasm-only build of onnxruntime-web: no WebGPU, and its loader code is inside the
+    // bundle, so only the wasm file has to be served.
+    alias: [{ find: /^onnxruntime-web$/, replacement: "onnxruntime-web/wasm" }],
+  },
+  worker: {
+    format: "es",
+    plugins: () => [ortWasmFromBytes()],
+    rolldownOptions: {
+      output: {
+        entryFileNames: "assets/ocr/[name]-[hash].js",
+        chunkFileNames: "assets/ocr/[name]-[hash].js",
+      },
+    },
+  },
   build: {
     rolldownOptions: {
       output: {
@@ -36,12 +51,9 @@ export default defineConfig({
             return "assets/terms/[name]-[hash].js";
           }
           if (
-            chunk.moduleIds.some(
-              (id) =>
-                id.includes("tesseract.js") ||
-                id.includes("/src/core/ocr/engine"),
-            ) ||
-            chunk.moduleIds.every((id) => id.includes("/src/core/ocr/"))
+            chunk.moduleIds.some((id) =>
+              id.endsWith("/src/browser/recognize.ts"),
+            )
           ) {
             return "assets/ocr/[name]-[hash].js";
           }

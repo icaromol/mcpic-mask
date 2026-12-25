@@ -1,9 +1,8 @@
-import { ocrBase } from "virtual:ocr-assets";
-import type { OcrLanguage, OcrProgress, OcrResult } from "../core/ocr/types";
+import { ocrBase, ocrFiles } from "virtual:ocr-assets";
+import type { OcrProgress, OcrResult } from "../core/ocr/types";
+import type { FromWorker, ToWorker } from "./ocr-protocol";
 
 export interface OcrOptions {
-  // Order matters: the first language is the primary one. Defaults to English and Portuguese.
-  languages?: OcrLanguage[];
   signal?: AbortSignal;
   onProgress?: (progress: OcrProgress) => void;
 }
@@ -11,13 +10,15 @@ export interface OcrOptions {
 export type OcrSource =
   ImageBitmap | ImageData | HTMLCanvasElement | OffscreenCanvas;
 
-const ASSETS = {
-  workerPath: `${ocrBase}/worker.min.js`,
-  corePath: ocrBase,
-  langPath: ocrBase,
-};
+interface Pending {
+  resolve: (result: OcrResult) => void;
+  reject: (error: Error) => void;
+  onProgress?: (progress: OcrProgress) => void;
+}
 
-const DEFAULT_LANGUAGES = ["eng", "por"] as const;
+let worker: Worker | undefined;
+let nextId = 0;
+const pending = new Map<number, Pending>();
 
 async function toPng(source: OcrSource): Promise<Uint8Array> {
   const canvas = new OffscreenCanvas(source.width, source.height);
@@ -32,21 +33,83 @@ async function toPng(source: OcrSource): Promise<Uint8Array> {
   return new Uint8Array(await png.arrayBuffer());
 }
 
-// Runs OCR in a Web Worker. Everything heavy (Tesseract.js, the worker, the wasm core and
-// the language data) loads on the first call, from the app's own origin. Word and line boxes
-// are in image pixel coordinates.
+function post(
+  target: Worker,
+  message: ToWorker,
+  transfer: Transferable[] = [],
+) {
+  target.postMessage(message, transfer);
+}
+
+function fail(error: Error) {
+  worker?.terminate();
+  worker = undefined;
+  for (const call of pending.values()) call.reject(error);
+  pending.clear();
+}
+
+// The worker is made on the first call, so nothing of the OCR is requested before then. It stays
+// for the next call and holds the models, which it lets go of when idle.
+function ensureWorker(): Worker {
+  if (worker) return worker;
+  const created = new Worker(new URL("./ocr-worker.ts", import.meta.url), {
+    type: "module",
+  });
+  created.onmessage = (event: MessageEvent<FromWorker>) => {
+    const message = event.data;
+    const call = pending.get(message.id);
+    if (!call) return;
+    if (message.type === "progress") {
+      call.onProgress?.(message.progress);
+      return;
+    }
+    pending.delete(message.id);
+    if (message.type === "result") call.resolve(message.result);
+    else call.reject(new Error(message.message));
+  };
+  created.onerror = (event) => {
+    event.preventDefault();
+    fail(new Error(event.message || "The OCR worker failed"));
+  };
+  created.onmessageerror = () => fail(new Error("The OCR worker failed"));
+  post(created, {
+    type: "init",
+    assets: { base: ocrBase, files: ocrFiles },
+  });
+  worker = created;
+  return created;
+}
+
+// Runs OCR in a Web Worker. The runtime, the models and the dictionary load on the first call,
+// from the app's own origin. Word and line boxes are in image pixel coordinates.
 export async function recognize(
   source: OcrSource,
   options: OcrOptions = {},
 ): Promise<OcrResult> {
-  const { languages = [...DEFAULT_LANGUAGES], signal, onProgress } = options;
-  if (languages.length === 0) {
-    throw new RangeError("recognize needs at least one language");
-  }
+  const { signal, onProgress } = options;
   signal?.throwIfAborted();
-  const [image, engine] = await Promise.all([
-    toPng(source),
-    import("../core/ocr/engine"),
-  ]);
-  return engine.recognizeImage(image, languages, ASSETS, signal, onProgress);
+  const image = await toPng(source);
+  signal?.throwIfAborted();
+  const target = ensureWorker();
+  const id = nextId++;
+  return new Promise<OcrResult>((resolve, reject) => {
+    const onAbort = () => {
+      pending.delete(id);
+      post(target, { type: "cancel", id });
+      reject(signal?.reason);
+    };
+    const settle = <T>(finish: (value: T) => void) => {
+      return (value: T) => {
+        signal?.removeEventListener("abort", onAbort);
+        finish(value);
+      };
+    };
+    pending.set(id, {
+      resolve: settle(resolve),
+      reject: settle(reject),
+      onProgress,
+    });
+    signal?.addEventListener("abort", onAbort, { once: true });
+    post(target, { type: "recognize", id, image }, [image.buffer]);
+  });
 }

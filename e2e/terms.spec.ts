@@ -205,7 +205,6 @@ test.describe("pt-BR", () => {
     for (const box of await group.getByRole("checkbox").all()) {
       await box.uncheck();
     }
-    await page.getByLabel("Texto escrito em").selectOption("eng");
 
     const input = page.getByLabel("Palavra, frase ou padrão");
     await page

@@ -445,7 +445,7 @@ test("loading another image during a run drops the result of the first one", asy
   const held = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route("**/*.traineddata.gz", async (route) => {
+  await page.route("**/PP-OCRv6_small_rec.ort", async (route) => {
     await held;
     await route.continue().catch(() => {});
   });
@@ -492,7 +492,7 @@ test.describe("when the model cannot be loaded", () => {
       test.use({ locale });
 
       test("shows an error and keeps the editor usable", async ({ page }) => {
-        await page.route("**/*.traineddata.gz", (route) => route.abort());
+        await page.route("**/PP-OCRv6_small_rec.ort", (route) => route.abort());
         await page.goto("/");
         await loadViaPicker(page, "ocr-sample.png", ocrPng);
         await page.getByRole("button", { name: messages.find }).click();
@@ -510,18 +510,4 @@ test.describe("when the model cannot be loaded", () => {
       });
     });
   }
-});
-
-test("the language follows the interface until the user picks one", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await loadViaPicker(page);
-  const select = page.getByLabel("Text written in");
-  await expect(select).toHaveValue("eng");
-  await page.locator("#language").selectOption("pt-BR");
-  await expect(page.getByLabel("Texto escrito em")).toHaveValue("por");
-  await page.getByLabel("Texto escrito em").selectOption("both");
-  await page.locator("#language").selectOption("en");
-  await expect(page.getByLabel("Text written in")).toHaveValue("both");
 });

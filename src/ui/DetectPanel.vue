@@ -9,7 +9,6 @@ import {
   type Toggle,
 } from "../core/detect/categories";
 import type { Found } from "../core/detect/find";
-import type { OcrLanguage } from "../core/ocr/types";
 import { type MessageKey, useTranslation } from "../i18n";
 import type { Proposal } from "./proposals";
 import ReviewList from "./ReviewList.vue";
@@ -36,7 +35,6 @@ type Phase =
   | "done"
   | "cancelled"
   | "failed";
-type Choice = "eng" | "por" | "both";
 
 const KIND_LABELS: Record<Toggle, MessageKey> = {
   secrets: "detect.kinds.secrets",
@@ -45,12 +43,6 @@ const KIND_LABELS: Record<Toggle, MessageKey> = {
   "cpf-cnpj": "detect.kinds.cpfCnpj",
   iban: "detect.kinds.iban",
   ip: "detect.kinds.ip",
-};
-
-const LANGUAGES: Record<Choice, OcrLanguage[]> = {
-  eng: ["eng"],
-  por: ["por"],
-  both: ["eng", "por"],
 };
 
 const PROBLEM_MESSAGES = {
@@ -62,7 +54,7 @@ const PROBLEM_MESSAGES = {
   duplicate: "detect.terms.errors.duplicate",
 } as const;
 
-const { t, locale } = useTranslation();
+const { t } = useTranslation();
 const terms = ref<Term[]>([]);
 const draft = ref("");
 const draftMode = ref<TermMode>("text");
@@ -74,17 +66,8 @@ const phase = ref<Phase>("idle");
 const progress = ref(0);
 const foundCount = ref(0);
 const resultCount = ref(0);
-const chosen = ref<Choice | null>(null);
 const findButton = ref<HTMLButtonElement | null>(null);
 const cancelButton = ref<HTMLButtonElement | null>(null);
-
-// Follows the interface language until the user picks one.
-const language = computed<Choice>({
-  get: () => chosen.value ?? (locale.value === "pt-BR" ? "por" : "eng"),
-  set: (value) => {
-    chosen.value = value;
-  },
-});
 
 const running = computed(
   () => phase.value === "loading" || phase.value === "recognizing",
@@ -191,7 +174,6 @@ async function run() {
   try {
     const { findSecrets } = await import("../browser/find-secrets");
     const found = await findSecrets(bitmap, {
-      languages: LANGUAGES[language.value],
       enabled: [...enabled.value],
       terms: terms.value.map(({ mode, value }) => ({ mode, value })),
       signal: controller.signal,
@@ -327,14 +309,6 @@ onBeforeUnmount(stop);
         </li>
       </ul>
     </fieldset>
-    <div class="field">
-      <label for="detect-language">{{ t("detect.language") }}</label>
-      <select id="detect-language" v-model="language" :disabled="running">
-        <option value="eng">{{ t("detect.languages.eng") }}</option>
-        <option value="por">{{ t("detect.languages.por") }}</option>
-        <option value="both">{{ t("detect.languages.both") }}</option>
-      </select>
-    </div>
     <div class="row">
       <button
         ref="findButton"

@@ -2,7 +2,9 @@
 
 Hide secrets in screenshots. Load an image, let shotmask find the passwords, keys and text you want hidden, cover them, download the result. Free, no account, no watermark. Your image stays on your device. Loading by URL is fetched by your browser straight from the image's own server (see Privacy).
 
-> **Status: the web app works in the browser.** Built: loading by file, drag and drop, paste and URL; OCR and rules detection with review of every box; your own words and patterns; solid, label, hatch, replacement text, pixelate and blur covers; export to PNG, JPG and WebP. The MCP tool is in the package (see [MCP tool](#mcp-tool)). Not built: any visit counting. The plan is in [docs/product/backlog.md](docs/product/backlog.md), the decisions in [docs/product/decisions.md](docs/product/decisions.md).
+> **Status: experimental.** mask can miss text and cover the wrong place, and no tool finds everything. You have to review the whole image yourself before you share it.
+>
+> The web app works in the browser. Built: loading by file, drag and drop, paste and URL; OCR and rules detection with review of every box; your own words and patterns; solid, label, hatch, replacement text, pixelate and blur covers; export to PNG, JPG and WebP. The MCP tool is in the package (see [MCP tool](#mcp-tool)). Not built: any visit counting. The plan is in [docs/product/backlog.md](docs/product/backlog.md), the decisions in [docs/product/decisions.md](docs/product/decisions.md).
 
 shotmask is a sister project of [Blur My Image](https://github.com/icaromol/blur-my-image-online-and-free). Blurring is not redaction: blurred or pixelated text can often be recovered. shotmask exists to do the job properly, with covers that remove the original pixels.
 
@@ -53,8 +55,8 @@ image ──► ImageBitmap ──► OCR (WASM, in a worker) ──► text box
 ```
 
 - Same model as Blur My Image: the original image plus a list of operations (region + cover), rendered once at export.
-- **OCR is loaded on demand**, only when you ask for detection, with a progress bar, outside the initial bundle and the initial JS budget. The model is downloaded from the same domain as the app, not from a third-party CDN. The first model is a light one; accuracy is measured before deciding whether to move to a larger one.
-- **OCR languages:** English and Portuguese in the first version. More languages are new backlog items.
+- **OCR is loaded on demand**, only after you give an image and ask for detection, with a progress bar of the bytes downloaded, outside the initial bundle and the initial JS budget. Nothing of it is requested, preloaded or prefetched before that. It is [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) PP-OCRv6 small, run by `ppu-paddle-ocr` on `onnxruntime-web` (WebAssembly) in a Web Worker. The two models, the dictionary and the wasm are about 46 MB the first time (the wasm is compressed in transit), and the browser keeps them as immutable files. They are served from the same domain as the app under `/assets/ocr/`, with their licences and notices beside them, never from a third-party CDN.
+- **One model for every language it reads:** there is no language to pick. Node and the browser use the same models and the same text normalization.
 - Detection rules live in a pure, tested module (regex, entropy, Luhn, CPF/CNPJ check digits), informed by mature secret scanners (gitleaks, detect-secrets) instead of rewriting what a library already has.
 - Large images follow the same canvas and `MAX_TEXTURE_SIZE` limit rule, with a warning.
 - Interface languages: English and Brazilian Portuguese from the start.

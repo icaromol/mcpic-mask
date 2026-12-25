@@ -91,8 +91,6 @@ for (const locale of locales) {
         await expect(page.locator("html")).toHaveAttribute("lang", locale);
         await loadViaPicker(page, "ocr-sample.png", ocrPng);
         await expectNoSeriousViolations(page);
-        // The Portuguese model misreads the @ of the sample's e-mail address.
-        await page.locator("#detect-language").selectOption("eng");
         await findSecrets(page);
         await expect(page.locator(".proposals li")).toHaveCount(2);
         await expectNoSeriousViolations(page);

@@ -11,15 +11,3 @@ SHA-256:
 c21be8d8268f0f45e2693b1d52432a290a56d008f6c1ff28b4baa7c35bab250e  PP-OCRv6_small_det.ort
 40bccd9fa3ae2d14d724bf9d020c8f0edfc801489477b92f7449162a538366df  PP-OCRv6_small_rec.ort
 41557512862dfe31970cf22407742b629725461dd84c0d8771bde9c87c2202c8  ppocrv6_dict.txt
-
-eng.traineddata.gz and por.traineddata.gz are the unmodified `eng.traineddata` and
-`por.traineddata` files of tesseract-ocr/tessdata_fast (the fast integer LSTM models),
-compressed with `gzip -9 -n`.
-
-Source:  https://github.com/tesseract-ocr/tessdata_fast
-Commit:  87416418657359cb625c412a48b6e1d6d41c29bd
-License: Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
-
-SHA-256 of the uncompressed files:
-7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2  eng.traineddata
-c4932b937207a9514b7514d518b931a99938c02a28a5a5a553f8599ed58b7deb  por.traineddata
