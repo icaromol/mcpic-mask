@@ -139,11 +139,12 @@ const OCTET = "(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)";
 const rules: readonly Rule[] = [
   {
     // HTML living standard "valid email address": any letter in the local part, ASCII dotted
-    // domain; names like icon@2x.png are image files
+    // domain; names like icon@2x.png are image files. OCR may leave a space before the @ or a dot,
+    // never after one.
     id: "email",
     category: "email",
     pattern:
-      /(?<![\p{L}\p{N}_.%+-])[\p{L}\p{N}_.%+-]+@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}(?![A-Za-z0-9-])/gu,
+      /(?<![\p{L}\p{N}_.%+-])[\p{L}\p{N}_.%+-]+ ?@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])? ?\.)+[A-Za-z]{2,}(?![A-Za-z0-9-])/gu,
     refine: (value) => (IMAGE_EXTENSION.test(value) ? null : value),
   },
   {

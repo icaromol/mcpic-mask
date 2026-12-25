@@ -110,6 +110,11 @@ describe("detectSecrets: password lines", () => {
     ["ADMIN_PWD: abc123", "abc123"],
     ["DB SENHA=abc123", "abc123"],
     ["MY_APP_PASSWD = 'abc 123'", "abc 123"],
+    [`{"password": "abc123"}`, "abc123"],
+    [`  "senha":"abc123",`, "abc123"],
+    [`"db_password": "abc 123"`, "abc 123"],
+    [`'passwd': 'abc123'`, "abc123"],
+    [`"password" : abc123`, "abc123"],
   ])("%s marks only the value", (text, value) => {
     const [m, ...rest] = detectSecrets(text);
     expect(rest).toHaveLength(0);
@@ -130,6 +135,9 @@ describe("detectSecrets: password lines", () => {
     "mypassword=abc123",
     "dbsenha: abc123",
     "DB_PASSWORD_HASH=abc123",
+    `"password_hash": "abc123"`,
+    `"mypassword": "abc123"`,
+    `"password": ""`,
   ])("ignores %j", (text) => {
     expect(detectSecrets(text)).toEqual([]);
   });

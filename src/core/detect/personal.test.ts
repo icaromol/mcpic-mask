@@ -292,6 +292,41 @@ const positives: [string, string, string, PersonalCategory, string][] = [
     "ipv6",
   ],
   ["ipv6 before a full stop", "see 2001:db8::1.", "2001:db8::1", "ip", "ipv6"],
+  [
+    "email with a space before the @",
+    "mail jane.doe @example.com today",
+    "jane.doe @example.com",
+    "email",
+    "email",
+  ],
+  [
+    "email with a space before the top level domain",
+    "mail jane.doe@example .com today",
+    "jane.doe@example .com",
+    "email",
+    "email",
+  ],
+  [
+    "email with a space before the @ and a dot",
+    "jane.doe @sub.example .co.uk",
+    "jane.doe @sub.example .co.uk",
+    "email",
+    "email",
+  ],
+  [
+    "email at a sentence end before a short word",
+    "mail jane@example.com. So it goes",
+    "jane@example.com",
+    "email",
+    "email",
+  ],
+  [
+    "email with a spaced rare top level domain",
+    "jane@example .museum.",
+    "jane@example .museum",
+    "email",
+    "email",
+  ],
 ];
 
 describe("detectPersonal true positives", () => {
@@ -337,6 +372,10 @@ const negatives: [string, string][] = [
   ["iban of an unknown country", "ZZ00 0000 0000 0000 0000"],
   ["lower case iban", "gb82 west 1234 5698 7654 32"],
   ["all-caps word", "REQUEST FAILED WITH TIMEOUT ERROR"],
+  ["spaces on both sides of an @", "meet me @ home .so"],
+  ["a space after the @", "meet me @ home.so"],
+  ["a space after the dot", "write to jane@example. so we can talk"],
+  ["an @ with no domain dot", "meet me @home soon"],
   ["ipv4 octet over 255", "256.1.1.1 and 1.1.1.300"],
   ["ipv4 with five parts", "10.0.0.1.5"],
   ["ipv4 with a leading zero", "01.02.03.004"],
