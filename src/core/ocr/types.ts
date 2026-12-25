@@ -8,7 +8,7 @@ export interface OcrBox {
 
 export interface OcrWord {
   text: string;
-  // 0 to 100, as reported by Tesseract.
+  // 0 to 100.
   confidence: number;
   bbox: OcrBox;
   // Start of the word in OcrResult.text; it ends at offset + text.length.
@@ -24,17 +24,15 @@ export interface OcrLine {
 }
 
 export interface OcrResult {
-  // Lines joined by "\n", words by " ", except where the glyphs touch. Offsets in words and lines index this string.
+  // Lines joined by "\n", words by " ". Offsets in words and lines index this string.
   text: string;
   // The same word objects as in `lines`, in reading order.
   words: OcrWord[];
   lines: OcrLine[];
 }
 
-export type OcrLanguage = "eng" | "por";
-
 export interface OcrProgress {
-  // `loading` covers the worker, the wasm core and the language data (first use only).
+  // `loading` covers the models and the runtime (first use only).
   phase: "loading" | "recognizing";
   // 0 to 1 within the phase.
   progress: number;

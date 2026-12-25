@@ -34,8 +34,10 @@ describe("npm package", () => {
       expect.arrayContaining([
         "dist-core/mcp/tools.js",
         "dist-core/core/find-secrets.js",
-        "dist-core/ocr/models/eng.traineddata.gz",
-        "dist-core/ocr/models/por.traineddata.gz",
+        "dist-core/core/ocr/engine.js",
+        "dist-core/ocr/models/PP-OCRv6_small_det.ort",
+        "dist-core/ocr/models/PP-OCRv6_small_rec.ort",
+        "dist-core/ocr/models/ppocrv6_dict.txt",
         "dist-core/ocr/models/NOTICE.txt",
         "dist-core/ocr/models/LICENSE-APACHE-2.0.txt",
       ]),

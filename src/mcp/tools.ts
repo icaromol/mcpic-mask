@@ -1,6 +1,5 @@
 import { readFile, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, extname, isAbsolute, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { canvasTextRenderer } from "../core/cover/canvas-text.ts";
 import { coverPixels } from "../core/cover/cover.ts";
@@ -12,8 +11,6 @@ import { findSecrets } from "../core/find-secrets.ts";
 import { closeOcr } from "../core/ocr/engine.ts";
 import type { ToolDefinition, ToolResult } from "./tool.ts";
 
-// The language data ships in the package, so OCR never touches the network.
-const LANG_PATH = fileURLToPath(new URL("../ocr/models", import.meta.url));
 // The same limit the app puts on a loaded image.
 const MAX_INPUT_BYTES = 50 * 1024 * 1024;
 
@@ -163,7 +160,7 @@ function readsAsStored(bytes: Buffer): boolean {
   return bytes[0] === 0xff && bytes[1] === 0xd8 && !bytes.includes("Exif\0\0");
 }
 
-// Calls share one OCR worker; the last one out frees it, so the process can exit.
+// Calls share one OCR service; the last one out frees it, so the process can exit.
 let running = 0;
 
 async function detectAndCover(
@@ -184,12 +181,7 @@ async function detectAndCover(
     found = await findSecrets(
       readsAsStored(bytes) ? bytes : await canvas.encode("png"),
       { width, height },
-      {
-        assets: { langPath: LANG_PATH },
-        languages: ["eng", "por"],
-        enabled: options.enabled,
-        terms: options.terms,
-      },
+      { enabled: options.enabled, terms: options.terms },
     );
   } finally {
     running -= 1;

@@ -1,5 +1,5 @@
 import { boxesForRange } from "../ocr/boxes";
-import type { OcrBox, OcrLanguage, OcrProgress, OcrResult } from "../ocr/types";
+import type { OcrBox, OcrProgress, OcrResult } from "../ocr/types";
 import {
   type Category,
   PERSONAL_CATEGORIES,
@@ -17,7 +17,6 @@ export interface Found {
 }
 
 export interface FindOptions {
-  languages: OcrLanguage[];
   enabled: readonly Toggle[];
   terms?: readonly Term[];
   signal?: AbortSignal;
@@ -29,7 +28,7 @@ interface Bounds {
   height: number;
 }
 
-// Tesseract's boxes hug the glyphs; a margin keeps ascenders and descenders under the cover.
+// OCR boxes hug the glyphs; a margin keeps ascenders and descenders under the cover.
 function pad(box: OcrBox, bounds: Bounds): OcrBox {
   const margin = Math.max(2, Math.round(box.height * 0.15));
   const x = Math.max(0, Math.floor(box.x - margin));

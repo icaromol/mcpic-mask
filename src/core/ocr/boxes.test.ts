@@ -1,34 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { boxesForRange, unionBoxes } from "./boxes";
-import { normalizeBlocks } from "./normalize";
+import { normalizeResult } from "./normalize";
 
 function word(text: string, x0: number, y0: number, x1: number, y1: number) {
-  return { text, confidence: 90, bbox: { x0, y0, x1, y1 } };
+  return {
+    text,
+    confidence: 0.9,
+    box: { x: x0, y: y0, width: x1 - x0, height: y1 - y0 },
+  };
 }
 
-const result = normalizeBlocks([
-  {
-    paragraphs: [
-      {
-        lines: [
-          {
-            words: [
-              word("password=hunter2", 10, 10, 170, 30),
-              word("ok", 180, 12, 200, 32),
-            ],
-          },
-          { words: [word("jane@example.com", 10, 50, 170, 70)] },
-          {
-            words: [
-              word("token", 10, 90, 60, 110),
-              word("abc123", 70, 92, 130, 112),
-            ],
-          },
-        ],
-      },
-    ],
-  },
-]);
+const result = normalizeResult({
+  lines: [
+    [word("password=hunter2", 10, 10, 170, 30), word("ok", 180, 12, 200, 32)],
+    [word("jane@example.com", 10, 50, 170, 70)],
+    [word("token", 10, 90, 60, 110), word("abc123", 70, 92, 130, 112)],
+  ],
+});
 
 describe("unionBoxes", () => {
   it("returns the smallest box that holds all of them", () => {

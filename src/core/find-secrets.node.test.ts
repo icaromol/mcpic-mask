@@ -1,5 +1,4 @@
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { coverPixels } from "./cover/cover";
 import { findSecrets } from "./find-secrets";
@@ -7,9 +6,6 @@ import { closeOcr } from "./ocr/engine";
 
 // An 800x120 PNG that reads "Contact: jane.doe@example.com".
 const image = readFileSync(new URL("./fixtures/email.png", import.meta.url));
-const assets = {
-  langPath: fileURLToPath(new URL("../ocr/models", import.meta.url)),
-};
 const bounds = { width: 800, height: 120 };
 
 afterAll(closeOcr);
@@ -22,11 +18,7 @@ describe("the engine in Node", () => {
   });
 
   it("reads an image, finds the address and covers it", async () => {
-    const found = await findSecrets(image, bounds, {
-      assets,
-      languages: ["eng"],
-      enabled: ["email"],
-    });
+    const found = await findSecrets(image, bounds, { enabled: ["email"] });
 
     expect(found.map((item) => item.category)).toEqual(["email"]);
     const box = found[0]?.box ?? { x: 0, y: 0, width: 0, height: 0 };

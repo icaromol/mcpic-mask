@@ -1,56 +1,63 @@
 import { describe, expect, it } from "vitest";
-import { normalizeBlocks } from "./normalize";
+import { normalizeResult, type RawItem } from "./normalize";
 
-function word(text: string, x0: number, y0: number, x1: number, y1: number) {
-  return { text, confidence: 87, bbox: { x0, y0, x1, y1 } };
+function item(
+  text: string,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  confidence = 0.87,
+): RawItem {
+  return { text, box: { x, y, width, height }, confidence };
 }
 
-describe("normalizeBlocks", () => {
-  it("converts corner boxes to x, y, width and height", () => {
-    const { words } = normalizeBlocks([
-      { paragraphs: [{ lines: [{ words: [word("hi", 5, 6, 25, 16)] }] }] },
-    ]);
-    expect(words).toEqual([
-      {
-        text: "hi",
-        confidence: 87,
-        bbox: { x: 5, y: 6, width: 20, height: 10 },
-        offset: 0,
-      },
+describe("normalizeResult", () => {
+  it("turns an item into a word with its box and a confidence from 0 to 100", () => {
+    const { words } = normalizeResult({ lines: [[item("hi", 5, 6, 20, 10)]] });
+    expect(words).toHaveLength(1);
+    expect(words[0]).toMatchObject({
+      text: "hi",
+      bbox: { x: 5, y: 6, width: 20, height: 10 },
+      offset: 0,
+    });
+    expect(words[0]?.confidence).toBeCloseTo(87);
+  });
+
+  it("joins the items of a row with a space and the rows with a newline", () => {
+    const result = normalizeResult({
+      lines: [
+        [item("one", 0, 0, 30, 10), item("two", 40, 0, 30, 10)],
+        [item("three", 0, 20, 50, 10)],
+        [item("four", 0, 40, 40, 10)],
+      ],
+    });
+    expect(result.text).toBe("one two\nthree\nfour");
+    expect(result.lines.map((line) => line.offset)).toEqual([0, 8, 14]);
+    expect(result.lines.map((line) => line.text)).toEqual([
+      "one two",
+      "three",
+      "four",
     ]);
   });
 
-  it("joins words with spaces and lines with newlines, across blocks and paragraphs", () => {
-    const result = normalizeBlocks([
-      {
-        paragraphs: [
-          {
-            lines: [
-              { words: [word("one", 0, 0, 3, 3), word("two", 4, 0, 7, 3)] },
-            ],
-          },
-          { lines: [{ words: [word("three", 0, 5, 5, 8)] }] },
-        ],
-      },
-      { paragraphs: [{ lines: [{ words: [word("four", 0, 9, 4, 12)] }] }] },
-    ]);
-    expect(result.text).toBe("one two\nthree\nfour");
-    expect(result.lines.map((line) => line.offset)).toEqual([0, 8, 14]);
+  it("cuts an item into words and its box in proportion to the characters", () => {
+    const { words } = normalizeResult({
+      lines: [[item("ab cdef", 100, 8, 70, 14)]],
+    });
+    expect(words.map((word) => word.text)).toEqual(["ab", "cdef"]);
+    expect(words[0]?.bbox).toEqual({ x: 100, y: 8, width: 20, height: 14 });
+    expect(words[1]?.bbox).toEqual({ x: 130, y: 8, width: 40, height: 14 });
   });
 
   it("gives every word an offset that points at its text", () => {
-    const result = normalizeBlocks([
-      {
-        paragraphs: [
-          {
-            lines: [
-              { words: [word("a", 0, 0, 1, 1), word("bb", 2, 0, 4, 1)] },
-              { words: [word("ccc", 0, 2, 3, 3)] },
-            ],
-          },
-        ],
-      },
-    ]);
+    const result = normalizeResult({
+      lines: [
+        [item("a bb", 0, 0, 40, 10), item("ccc  d", 50, 0, 60, 10)],
+        [item(" eee ", 0, 20, 50, 10)],
+      ],
+    });
+    expect(result.text).toBe("a bb ccc d\neee");
     for (const w of result.words) {
       expect(result.text.slice(w.offset, w.offset + w.text.length)).toBe(
         w.text,
@@ -63,85 +70,40 @@ describe("normalizeBlocks", () => {
     }
   });
 
-  it("drops blank words and lines, and trims word text", () => {
-    const result = normalizeBlocks([
-      {
-        paragraphs: [
-          {
-            lines: [
-              { words: [word(" ", 0, 0, 1, 1)] },
-              { words: [word("  x ", 0, 2, 4, 3), word("", 5, 2, 6, 3)] },
-            ],
-          },
-        ],
-      },
-    ]);
+  it("keeps the same word objects in words and in lines", () => {
+    const result = normalizeResult({
+      lines: [[item("a b", 0, 0, 30, 10)], [item("c", 0, 20, 10, 10)]],
+    });
+    expect(result.words).toEqual(result.lines.flatMap((line) => line.words));
+    expect(result.words[0]).toBe(result.lines[0]?.words[0]);
+  });
+
+  it("drops blank items and rows", () => {
+    const result = normalizeResult({
+      lines: [
+        [item(" ", 0, 0, 10, 10)],
+        [item("  x ", 0, 20, 40, 10), item("", 50, 20, 10, 10)],
+        [],
+      ],
+    });
     expect(result.text).toBe("x");
     expect(result.lines).toHaveLength(1);
+    expect(result.lines[0]?.offset).toBe(0);
     expect(result.words).toHaveLength(1);
   });
 
   it("boxes a line as the union of its words", () => {
-    const { lines } = normalizeBlocks([
-      {
-        paragraphs: [
-          {
-            lines: [
-              {
-                words: [word("a", 10, 12, 20, 30), word("b", 25, 10, 40, 28)],
-              },
-            ],
-          },
-        ],
-      },
-    ]);
+    const { lines } = normalizeResult({
+      lines: [[item("a", 10, 12, 10, 18), item("b", 25, 10, 15, 18)]],
+    });
     expect(lines[0]?.bbox).toEqual({ x: 10, y: 10, width: 30, height: 20 });
   });
 
   it("returns an empty result for an image with no text", () => {
-    expect(normalizeBlocks([])).toEqual({ text: "", words: [], lines: [] });
-  });
-});
-
-describe("normalizeBlocks gluing", () => {
-  // Ten pixels per character; a real space leaves about ten more.
-  const read = (...words: [string, number][]) => {
-    let x = 0;
-    const raw = words.map(([text, gap]) => {
-      const x0 = x + gap;
-      x = x0 + text.length * 10;
-      return word(text, x0, 0, x, 16);
+    expect(normalizeResult({ lines: [] })).toEqual({
+      text: "",
+      words: [],
+      lines: [],
     });
-    return normalizeBlocks([{ paragraphs: [{ lines: [{ words: raw }] }] }]);
-  };
-
-  it("joins words split inside an address, a URL or a connection string", () => {
-    expect(read(["2001:db8:2f13:", 0], [":bbe", 6]).text).toBe(
-      "2001:db8:2f13::bbe",
-    );
-    expect(read(["example.", 0], ["com", 6]).text).toBe("example.com");
-    expect(read(["mongodb:", 0], ["//app", 6]).text).toBe("mongodb://app");
-    expect(read(["db8", 0], [".", 5], ["example", 5]).text).toBe("db8.example");
-  });
-
-  it("keeps the offsets of the words it joined", () => {
-    const result = read(["a", 0], ["b:", 20], [":c", 5]);
-    expect(result.text).toBe("a b::c");
-    expect(result.words.map((w) => w.offset)).toEqual([0, 2, 4]);
-  });
-
-  it("keeps a space that is as wide as a character", () => {
-    expect(read(["host:", 0], [":x", 10]).text).toBe("host: :x");
-    expect(read(["example.", 0], ["com", 10]).text).toBe("example. com");
-  });
-
-  it("keeps the space in plain text and key/value pairs", () => {
-    expect(read(["senha:", 0], ["Vermelho", 6]).text).toBe("senha: Vermelho");
-    expect(read(["done.", 0], ["Next", 6]).text).toBe("done. Next");
-    expect(read(["GET", 0], ["/api", 6]).text).toBe("GET /api");
-  });
-
-  it("does not join words that overlap, as when the order is scrambled", () => {
-    expect(read(["a.", 0], ["b", -30]).text).toBe("a. b");
   });
 });

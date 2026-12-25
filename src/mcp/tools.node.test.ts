@@ -1,9 +1,8 @@
 import { copyFile, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { tools } from "./tools.ts";
 
 const tool = tools[0];
@@ -164,10 +163,21 @@ describe("mask_redact", () => {
     expect(text).toContain(message);
   });
 
-  it("points at the language data in the repository", async () => {
-    const models = fileURLToPath(new URL("../ocr/models", import.meta.url));
-    await expect(
-      readFile(join(models, "eng.traineddata.gz")),
-    ).resolves.toBeDefined();
-  });
+  it("works with the network unavailable", async () => {
+    // Every call closes the OCR service, so this one loads the models from disk again.
+    const fetch = vi.fn(async () => {
+      throw new TypeError("fetch failed");
+    });
+    vi.stubGlobal("fetch", fetch);
+    try {
+      const output = join(dir, "offline.png");
+      const { isError, text } = await run({ path: input, output_path: output });
+
+      expect(isError).toBe(false);
+      expect(JSON.parse(text).covered).toBeGreaterThan(0);
+      expect(fetch).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  }, 60_000);
 });

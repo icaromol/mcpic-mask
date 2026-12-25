@@ -75,7 +75,7 @@
       }
     },
     {
-      "includes": ["src/core/**/*.test.ts"],
+      "includes": ["src/core/**/*.test.ts", "src/core/ocr/engine.ts"],
       "linter": {
         "rules": {
           "correctness": {
