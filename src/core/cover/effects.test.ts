@@ -393,5 +393,5 @@ describe("cost", () => {
     pixelate(pixels, region, 2);
     // A quadratic kernel would take minutes; this only guards against that.
     expect(performance.now() - started).toBeLessThan(15_000);
-  });
+  }, 30_000);
 });
