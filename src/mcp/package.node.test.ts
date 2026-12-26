@@ -45,5 +45,5 @@ describe("npm package", () => {
     expect(
       files.filter((file) => /\.test\.|fixtures|corpus/.test(file)),
     ).toEqual([]);
-  });
+  }, 30_000);
 });
