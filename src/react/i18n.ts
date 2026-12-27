@@ -15,6 +15,10 @@ export const i18n = createI18n(
 export const { defaultLabels, savedLocale, setLocale, chooseLocale } = i18n;
 
 export function useTranslation() {
-  const locale = useSyncExternalStore(i18n.subscribe, i18n.getLocale);
+  const locale = useSyncExternalStore(
+    i18n.subscribe,
+    i18n.getLocale,
+    i18n.getLocale,
+  );
   return { t: i18n.t, n: i18n.n, locale };
 }

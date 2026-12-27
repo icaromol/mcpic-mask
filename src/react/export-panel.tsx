@@ -109,7 +109,8 @@ export function ExportPanel({
     <fieldset className="group">
       <legend>{t("export.title")}</legend>
       <p id="review-notice" className="note">
-        <strong>{t("export.reviewTitle")}.</strong> {t("export.reviewNotice")}
+        <strong>{`${t("export.reviewTitle")}.`}</strong>{" "}
+        {t("export.reviewNotice")}
       </p>
       <div className="row">
         <label className="visually-hidden" htmlFor="export-format">

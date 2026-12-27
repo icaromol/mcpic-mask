@@ -88,6 +88,8 @@ export function DetectPanel({
   const wasRunning = useRef(false);
   // The matching code, with its regex engine, loads when the first entry is checked or searched.
   const adding = useRef(false);
+  const again = useRef(false);
+  const [, rerun] = useState(0);
   // The run in progress; a cancelled or superseded run no longer matches and is ignored.
   const current = useRef<AbortController | null>(null);
   const latest = useRef({ draft, terms });
@@ -122,6 +124,13 @@ export function DetectPanel({
 
   useEffect(() => stop, [stop]);
 
+  // An Enter that arrives while the matching code loads is not lost: it runs once the first add is in.
+  useEffect(() => {
+    if (!again.current || adding.current) return;
+    again.current = false;
+    void addTerm();
+  });
+
   useEffect(() => {
     if (running) cancelButton.current?.focus();
     else if (wasRunning.current) {
@@ -152,11 +161,16 @@ export function DetectPanel({
 
   async function addTerm() {
     const value = draft.trim();
-    if (value === "" || running || adding.current) return;
+    if (value === "" || running) return;
+    if (adding.current) {
+      again.current = true;
+      return;
+    }
     const term: Term = { mode: draftMode, value };
     adding.current = true;
     const { checkTerm } = await import("../core/detect/terms").finally(() => {
       adding.current = false;
+      if (again.current) rerun((count) => count + 1);
     });
     const problem = checkTerm(term, latest.current.terms);
     if (problem) {
@@ -285,10 +299,8 @@ export function DetectPanel({
             value={draft}
             aria-invalid={draftError !== null}
             aria-describedby={draftError ? "term-error" : undefined}
-            onChange={(event) => {
-              setDraft(event.target.value);
-              setDraftError(null);
-            }}
+            onChange={(event) => setDraft(event.target.value)}
+            onInput={() => setDraftError(null)}
             onKeyDown={onEnter}
           />
         </div>
