@@ -1,14 +1,8 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted } from "vue";
 import { useTranslation } from "../i18n";
-import {
-  applyTheme,
-  chooseTheme,
-  isTheme,
-  systemDark,
-  theme,
-  themes,
-} from "./theme";
+import { applyTheme, chooseTheme, theme } from "./theme";
+import { isTheme, systemDark, themes } from "./theme-core";
 
 const { t } = useTranslation();
 const media = systemDark();

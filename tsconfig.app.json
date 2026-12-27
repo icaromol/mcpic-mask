@@ -13,6 +13,7 @@
     "src/core/find-secrets.ts",
     "src/core/ocr/engine.ts",
     "src/mcp/**",
+    "src/react/**",
     "src/**/*.node.test.ts"
   ]
 }
