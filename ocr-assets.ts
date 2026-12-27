@@ -46,13 +46,19 @@ function contentHash(): string {
   return hash.digest("hex").slice(0, 10);
 }
 
-export function ocrAssets(): Plugin {
+interface OcrAssetsOptions {
+  // False: the build does not carry the files and the page looks for them in /ocr/, where the
+  // host serves them.
+  copy?: boolean;
+}
+
+export function ocrAssets({ copy = true }: OcrAssetsOptions = {}): Plugin {
   let base = DEV_BASE;
   let hash = "";
   return {
     name: "shotmask-ocr-assets",
     configResolved(config) {
-      if (config.command !== "build") return;
+      if (config.command !== "build" || !copy) return;
       hash = contentHash();
       base = `${config.base.replace(/\/$/, "")}/assets/ocr/${hash}`;
     },
@@ -73,6 +79,7 @@ export function ocrAssets(): Plugin {
       ].join("\n");
     },
     generateBundle() {
+      if (!copy) return;
       for (const [name, path] of Object.entries(files)) {
         this.emitFile({
           type: "asset",

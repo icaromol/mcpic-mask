@@ -84,6 +84,52 @@ shotmask deals only with protecting confidential information in images. It is no
 
 `@mcpic/mask/mcp` exports the `mask_redact` tool definition for the mcpic MCP server. It takes the absolute path of a local image, runs OCR and the same detection rules in Node, covers what it finds in the pixels and writes a new file, `<name>-redacted` next to the image or `output_path`. It never overwrites a file unless asked, writes nothing when it finds nothing, and answers with categories and positions, not the text. The OCR language data ships in the package, so nothing is sent over the network.
 
+## React editor
+
+`@mcpic/mask/react` exports `MaskEditor`, the editor of the web app without the site's header and landing page, to drop into a page or an iframe. `react` and `react-dom` (19) are peer dependencies; the package's own dependencies stay external, so your bundler supplies them.
+
+```tsx
+import { MaskEditor } from "@mcpic/mask/react";
+import "@mcpic/mask/react/style.css";
+
+<MaskEditor ocrBase="/ocr" />;
+```
+
+All props are optional: `header` (nothing by default), `landing` (a function that receives `onLoad` and returns the screen shown until an image is loaded; the default is the image input) and `ocrBase` (the URL where you serve the OCR files; `/ocr` by default, read when the OCR first runs), plus `locale` and `linkErrorMessage`, below. The stylesheet only styles what is inside the `.mask-editor` element, and it carries its own colours and font. Add the `dark` class to `<html>` for the dark look.
+
+Two props set the text of one editor, so two editors on a page can differ:
+
+- `locale`: `"en"` or `"pt-BR"`. It sets `lang` on that editor and leaves the page's `lang` and title and the saved choice alone. The English text shows until the Portuguese file loads, and stays if it can't. Without it the editor follows the page's language, which in a host page is English.
+- `linkErrorMessage`: shown instead of the message for a link the browser can't fetch (a blocked server, CORS or no network), for example to tell people to download the file and open it. It is used as given in every language. The other link errors keep their own messages.
+
+```tsx
+<MaskEditor locale="pt-BR" linkErrorMessage="Baixe o arquivo e abra ele aqui." />
+```
+
+The OCR models and the wasm runtime are too big to ship inside the component, so you serve them yourself, from the same origin as the page, at the `ocrBase` URL. Copy these four files there:
+
+- `PP-OCRv6_small_det.ort`, `PP-OCRv6_small_rec.ort` and `ppocrv6_dict.txt` from `node_modules/@mcpic/mask/dist-core/ocr/models/`;
+- `ort-wasm-simd-threaded.wasm` from `node_modules/onnxruntime-node/dist/` (that package is onnxruntime-web under an alias).
+
+The OCR runs in a worker that the package ships as its own file, found through `new URL(..., import.meta.url)`, so your bundler has to keep that file next to the code that asks for it. The page needs a CSP at least this open: `script-src 'self' 'wasm-unsafe-eval'`, `worker-src 'self'`, `style-src 'self'`, `img-src 'self' blob: data:`, `connect-src 'self' https:` and `font-src 'self'`. `connect-src https:` is for loading an image by URL: the browser asks the image's own server directly, with no proxy, so it works only when that server allows it with CORS.
+
+### Size of the app
+
+The React UI replaced the Vue one, and React's runtime is most of the difference. Brotli sizes of what `pnpm size` measures, before (Vue) and after (React), with the limit now in `package.json`:
+
+| Budget | Before (Vue) | After (React) | Limit |
+| --- | --- | --- | --- |
+| Landing first load JS, en | 47.78 kB | 69.79 kB | 70 kB |
+| Landing first load JS, pt-BR | 53.67 kB | 75.5 kB | 76 kB |
+| Editor first load JS, pt-BR | 65.1 kB | 85.88 kB | 86 kB |
+| Detection code (on demand) | 3.6 kB | 3.63 kB | 3.7 kB |
+| URL address field (on demand) | 1.56 kB | 1.42 kB | 1.8 kB |
+| Term matching, RE2 (on demand) | 40.61 kB | 40.61 kB | 41 kB |
+| All JS | 110.87 kB | 131.54 kB | 195 kB |
+| OCR client (on demand) | 0.77 kB | 0.81 kB | 0.82 kB |
+| OCR worker (on demand) | 53.37 kB | 53.37 kB | 56 kB |
+| OCR wasm runtime (on demand) | 2.45 MB | 2.45 MB | 2.58 MB |
+
 ## License
 
 [AGPL-3.0-or-later](LICENSE)

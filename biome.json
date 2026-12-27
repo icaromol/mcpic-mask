@@ -12,22 +12,6 @@
   },
   "overrides": [
     {
-      "includes": ["**/*.vue"],
-      "linter": {
-        "rules": {
-          "style": {
-            "useFilenamingConvention": {
-              "level": "error",
-              "options": {
-                "filenameCases": ["PascalCase"],
-                "requireAscii": true
-              }
-            }
-          }
-        }
-      }
-    },
-    {
       "includes": ["src/**"],
       "linter": {
         "rules": {
@@ -58,8 +42,8 @@
                 "patterns": [
                   {
                     "group": [
-                      "vue",
-                      "vue-i18n",
+                      "react",
+                      "react-dom",
                       "virtual:*",
                       "**/ui/**",
                       "**/browser/**",
@@ -85,7 +69,7 @@
       }
     },
     {
-      "includes": ["src/ui/landing.css"],
+      "includes": ["src/react/landing/landing.css"],
       "linter": {
         "rules": {
           "style": {
@@ -94,8 +78,5 @@
         }
       }
     }
-  ],
-  "html": {
-    "experimentalFullSupportEnabled": true
-  }
+  ]
 }

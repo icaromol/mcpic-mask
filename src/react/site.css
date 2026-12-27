@@ -1,0 +1,18 @@
+/* Page-level styles of the site. The editor styles itself, but not the page around it. */
+:root {
+  color-scheme: light;
+}
+
+:root.dark {
+  color-scheme: dark;
+}
+
+/* The editor's own --bg, for the part of the page its element does not cover. */
+body {
+  margin: 0;
+  background: #eceef2;
+}
+
+:root.dark body {
+  background: #0f1115;
+}
