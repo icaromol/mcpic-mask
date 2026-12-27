@@ -347,6 +347,32 @@ describe("detectSecrets: OCR noise", () => {
     expect(covered("password: nonesuch")).toEqual(["nonesuch"]);
   });
 
+  it("covers a value in pieces behind a camelCase name", () => {
+    const value = `${mix.slice(0, 16)}/${mix.slice(0, 6)} ${mix} ${mix.slice(0, 8)}`;
+    for (const name of [
+      "secretAccessKey",
+      "tokenValue",
+      "awsSecretAccessKey",
+      "AWSSecretKey",
+      "tokensValue",
+      "apiKey",
+    ]) {
+      expect(covered(`${name}: ${value}`), name).toEqual([value]);
+    }
+  });
+
+  it("does not read a keyword inside another word", () => {
+    const value = `${mix.slice(0, 16)}! ${mix.slice(0, 8)}`;
+    for (const name of ["TOKENIZER", "Tokenizer", "keyboardLayout", "MONKEY"]) {
+      expect(covered(`${name}: ${value}`), name).toEqual([]);
+    }
+  });
+
+  it("matches a connection string scheme in any case", () => {
+    const url = `${"PostgreSQL" + "://"}app:${rep("a", 6)}1@[FE80::1]/db`;
+    expect(covered(`see ${url} now`)).toEqual([url]);
+  });
+
   it("leaves URLs without a password, prose and identifiers alone", () => {
     for (const text of [
       "APP URL=https://shop.example. com",

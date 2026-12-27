@@ -133,6 +133,20 @@ const trimToIpv6 = (value: string): string | null =>
 
 const IMAGE_EXTENSION = /\.(?:png|jpe?g|gif|webp|svg|bmp|ico|avif|tiff?)$/i;
 
+// Words that come before a mention or a handle. With a space before the @ they are not the local
+// part of an address the OCR split.
+const BEFORE_A_MENTION = new Set(
+  "cc bcc cco to from email e-mail mail".split(" "),
+);
+
+function emailAddress(value: string): string | null {
+  if (IMAGE_EXTENSION.test(value)) return null;
+  const [before, after] = value.split(" @");
+  return after && BEFORE_A_MENTION.has(before?.toLowerCase() ?? "")
+    ? null
+    : value;
+}
+
 const OCTET = "(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)";
 
 // Order matters: when two matches overlap, the earlier rule wins.
@@ -145,7 +159,7 @@ const rules: readonly Rule[] = [
     category: "email",
     pattern:
       /(?<![\p{L}\p{N}_.%+-])[\p{L}\p{N}_.%+-]+ ?@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])? ?\.)+[A-Za-z]{2,}(?![A-Za-z0-9-])/gu,
-    refine: (value) => (IMAGE_EXTENSION.test(value) ? null : value),
+    refine: emailAddress,
   },
   {
     // Hex, colons and dots between non-word characters or after a label ("IPv6:"); the URL
