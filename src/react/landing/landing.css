@@ -1,15 +1,6 @@
-:root {
+/* The landing page's own tokens. They sit on the editor's root because they build on its colours. */
+.mask-editor {
   --font-ui-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: clamp(0.75rem, 0.6923rem + 0.256vw, 1rem);
-  --space-4: clamp(1rem, 0.8846rem + 0.513vw, 1.5rem);
-  --space-5: clamp(1.5rem, 1.2692rem + 1.026vw, 2.5rem);
-  --space-6: clamp(2rem, 1.5385rem + 2.051vw, 4rem);
-  --space-7: clamp(3rem, 2.0769rem + 4.103vw, 7rem);
-  --space-8: clamp(4rem, 2.6154rem + 6.154vw, 10rem);
-  --gutter: clamp(1.25rem, 0.6154rem + 2.821vw, 4rem);
 
   --step--1: clamp(0.875rem, 0.8606rem + 0.064vw, 0.9375rem);
   --step-0: clamp(1rem, 0.9712rem + 0.128vw, 1.125rem);
@@ -17,7 +8,6 @@
   --step-2: clamp(1.5rem, 1.2692rem + 1.026vw, 2.5rem);
   --step-3: clamp(2rem, 1.6538rem + 1.538vw, 3.5rem);
 
-  --page-max: 75rem;
   --measure: 66ch;
 
   --hairline: color-mix(in srgb, var(--text) 16%, transparent);
@@ -34,19 +24,9 @@
   --panel-border: transparent;
 }
 
-:root.dark {
+:root.dark .mask-editor {
   --panel: var(--kit-grey-900);
   --panel-border: var(--kit-grey-700);
-}
-
-.page {
-  position: relative;
-  overflow-x: clip;
-}
-
-.wrap {
-  width: min(100% - 2 * var(--gutter), var(--page-max));
-  margin-inline: auto;
 }
 
 .hero,

@@ -1,19 +1,17 @@
 {
-  "extends": "@vue/tsconfig/tsconfig.dom.json",
+  "extends": "@mcpic/config/tsconfig/react.json",
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
     "types": ["vite/client"],
-    "strict": true,
-    "noUncheckedIndexedAccess": true,
-    "noImplicitOverride": true
+    "declaration": false,
+    "isolatedDeclarations": false
   },
-  "include": ["src/**/*.ts", "src/**/*.vue"],
+  "include": ["src/**/*.ts", "src/**/*.tsx"],
   "exclude": [
     "src/core/globals.d.ts",
     "src/core/find-secrets.ts",
     "src/core/ocr/engine.ts",
     "src/mcp/**",
-    "src/react/**",
     "src/**/*.node.test.ts"
   ]
 }

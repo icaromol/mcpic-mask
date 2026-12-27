@@ -3,17 +3,21 @@ import { describe, expect, it } from "vitest";
 import { ocrAssets } from "./ocr-assets";
 
 // The plugin hooks are plain functions here: none of them uses the build context.
-const plugin = ocrAssets() as unknown as {
+type Hooks = {
+  configResolved(config: { command: string; base: string }): void;
   resolveId(id: string): string | undefined;
   load(id: string): string | undefined;
+  generateBundle(): void;
 };
 
-function virtualModule(): {
+const plugin = ocrAssets() as unknown as Hooks;
+
+function virtualModule(hooks: Hooks = plugin): {
   ocrBase: string;
   ocrFiles: Record<string, number>;
 } {
-  const id = plugin.resolveId("virtual:ocr-assets");
-  const source = plugin.load(id ?? "") ?? "";
+  const id = hooks.resolveId("virtual:ocr-assets");
+  const source = hooks.load(id ?? "") ?? "";
   const exports = [...source.matchAll(/export const (\w+) = (.*);/g)];
   return Object.fromEntries(
     exports.map(([, name, value]) => [name, JSON.parse(value ?? "null")]),
@@ -38,5 +42,18 @@ describe("the OCR assets module", () => {
     expect(ocrFiles["PP-OCRv6_small_rec.ort"]).toBe(
       statSync(new URL("PP-OCRv6_small_rec.ort", models)).size,
     );
+  });
+
+  it("copies the files to a hashed folder in a build", () => {
+    const copying = ocrAssets() as unknown as Hooks;
+    copying.configResolved({ command: "build", base: "/" });
+    expect(virtualModule(copying).ocrBase).toMatch(/^\/assets\/ocr\/\w{10}$/);
+  });
+
+  it("copies nothing and looks in /ocr when the host serves the files", () => {
+    const hosted = ocrAssets({ copy: false }) as unknown as Hooks;
+    hosted.configResolved({ command: "build", base: "./" });
+    expect(virtualModule(hosted).ocrBase).toBe("/ocr");
+    expect(() => hosted.generateBundle()).not.toThrow();
   });
 });

@@ -1,5 +1,6 @@
 import { ocrBase, ocrFiles } from "virtual:ocr-assets";
 import type { OcrProgress, OcrResult } from "../core/ocr/types";
+import { getOcrBase } from "./ocr-base";
 import type { FromWorker, ToWorker } from "./ocr-protocol";
 
 export interface OcrOptions {
@@ -74,7 +75,7 @@ function ensureWorker(): Worker {
   created.onmessageerror = () => fail(new Error("The OCR worker failed"));
   post(created, {
     type: "init",
-    assets: { base: ocrBase, files: ocrFiles },
+    assets: { base: getOcrBase() ?? ocrBase, files: ocrFiles },
   });
   worker = created;
   return created;
