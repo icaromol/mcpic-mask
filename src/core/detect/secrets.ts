@@ -35,6 +35,15 @@ const prefixed = (id: string, pattern: RegExp): Rule => ({
   pattern,
 });
 
+// Case-insensitive for part of a pattern: the `i` flag covers the whole regex, and inline
+// modifier groups are a syntax error in older browsers.
+const anyCase = (source: string): string =>
+  source.replace(/[a-z]/g, (c) => `[${c}${c.toUpperCase()}]`);
+
+const DB_SCHEMES = anyCase(
+  String.raw`postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis|rediss|amqps?|mssql`,
+);
+
 // Order matters: when two matches overlap, the earlier rule wins.
 export const rules: readonly Rule[] = [
   {
@@ -55,15 +64,21 @@ export const rules: readonly Rule[] = [
     // detect-secrets: BasicAuthDetector, extended to common database schemes
     id: "connection-string",
     category: "connection-string",
-    pattern:
-      /\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis|rediss|amqps?|mssql): ?\/\/ ?[^\s:/@]+: ?[^\s@]+@(?:\[[\da-f:.]+\]|[\w-]+(?:\s*\.(?:(?=\S)|\s+(?-i:(?![A-Z])))[\w-]+)*)\S*/gi,
+    // A space after a dot of the host continues it only before a lower case letter or a digit.
+    pattern: new RegExp(
+      String.raw`\b(?:${DB_SCHEMES}): ?\/\/ ?[^\s:/@]+: ?[^\s@]+@(?:\[[\da-fA-F:.]+\]|[\w-]+(?:\s*\.(?:(?=\S)|\s+(?![A-Z]))[\w-]+)*)\S*`,
+      "g",
+    ),
   },
   {
     // A secret-looking name whose value OCR may have garbled anywhere, spaces included.
     id: "secret-line",
     category: "api-key",
-    pattern:
-      /(?<![a-z\d])(?:key|secret|token)s?(?![a-z])\w*(?: \w+)?\s*[:=][ \t]*((?:(?![ \t]+(?:#|\/\/))[^\n])*[^\s])/dgi,
+    // The name starts and ends at a word edge or a camelCase hump (secretAccessKey, tokenValue).
+    pattern: new RegExp(
+      String.raw`(?:(?<![a-zA-Z\d])|(?<=[a-z\d])(?=[KST]))(?:${anyCase("key|secret|token")})[sS]?(?:(?![a-zA-Z])|(?<=[a-z])(?=[A-Z]))\w*(?: \w+)?\s*[:=][ \t]*((?:(?![ \t]+(?:#|\/\/))[^\n])*[^\s])`,
+      "dg",
+    ),
     // A clean single token is left to the token rules.
     validate: (value) =>
       /[^\w+/=-]/.test(value) &&
