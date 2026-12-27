@@ -8,7 +8,7 @@ import {
 import { canvasText } from "../browser/render";
 import { textFontSize } from "../core/cover/cover";
 import { DEFAULT_STRENGTH } from "../core/cover/effects";
-import type { Cover, CoverType, Region } from "../core/cover/types";
+import type { CoverType, Region } from "../core/cover/types";
 import { TOGGLES, type Toggle, toggleOf } from "../core/detect/categories";
 import type { Found } from "../core/detect/find";
 import type { LoadedImage } from "../input/load-image";
@@ -16,68 +16,36 @@ import {
   addOperation,
   applyNudge,
   BULLETS,
-  blurCover,
   canRedo,
   canUndo,
   createOperationsState,
   DEFAULT_COVER,
   deleteOperation,
   type Handle,
-  hatchCover,
-  labelCover,
   MIN_REGION_SIZE,
   moveOperation,
   type Nudge,
   type NudgeKind,
   type OperationsState,
   type Point,
-  pixelateCover,
   redo,
-  replaceCover,
   resizeOperation,
   setAllCovers,
   setCover,
-  solidCover,
   undo,
 } from "../ui/operations";
 import { addOperations, isCovered, type Proposal } from "../ui/proposals";
 import { CoverPanel } from "./cover-panel";
+import {
+  type CoverSettings,
+  coverOf,
+  restoredSelection,
+} from "./cover-settings";
 import { DetectPanel } from "./detect-panel";
 import { ExportPanel } from "./export-panel";
 import { defaultLabels, useTranslation } from "./i18n";
 import { ImageInput } from "./image-input";
 import { ImagePreview, type ImagePreviewHandle } from "./image-preview";
-
-interface CoverSettings {
-  type: CoverType;
-  color: string;
-  label: string;
-  replacement: string;
-  strength: number;
-}
-
-function coverOf({
-  type,
-  color,
-  label,
-  replacement,
-  strength,
-}: CoverSettings): Cover {
-  switch (type) {
-    case "label":
-      return labelCover(color, label);
-    case "hatch":
-      return hatchCover(color);
-    case "replace":
-      return replaceCover(color, replacement);
-    case "pixelate":
-      return pixelateCover(strength);
-    case "blur":
-      return blurCover(strength);
-    default:
-      return solidCover(color);
-  }
-}
 
 const NON_TEXT_INPUTS = new Set(["radio", "checkbox", "color", "range"]);
 
@@ -334,14 +302,9 @@ export function Editor({ initial }: { initial: LoadedImage }) {
 
   // Select the region an undo or redo brought back; drop the selection if its region is gone.
   function restoreSelection(next: OperationsState) {
-    const known = new Set(operations.map((item) => item.id));
-    const restored = next.operations.find((item) => !known.has(item.id));
     setState(next);
     lastNudge.current = null;
-    if (restored) setSelectedId(restored.id);
-    else if (!next.operations.some((item) => item.id === selectedId)) {
-      setSelectedId(null);
-    }
+    setSelectedId(restoredSelection(state, next, selectedId));
   }
 
   const doUndo = () => restoreSelection(undo(state));
