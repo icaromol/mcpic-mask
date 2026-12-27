@@ -95,7 +95,16 @@ import "@mcpic/mask/react/style.css";
 <MaskEditor ocrBase="/ocr" />;
 ```
 
-All props are optional: `header` (nothing by default), `landing` (a function that receives `onLoad` and returns the screen shown until an image is loaded; the default is the image input) and `ocrBase` (the URL where you serve the OCR files; `/ocr` by default, read when the OCR first runs). The stylesheet only styles what is inside the `.mask-editor` element, and it carries its own colours and font. Add the `dark` class to `<html>` for the dark look.
+All props are optional: `header` (nothing by default), `landing` (a function that receives `onLoad` and returns the screen shown until an image is loaded; the default is the image input) and `ocrBase` (the URL where you serve the OCR files; `/ocr` by default, read when the OCR first runs), plus `locale` and `linkErrorMessage`, below. The stylesheet only styles what is inside the `.mask-editor` element, and it carries its own colours and font. Add the `dark` class to `<html>` for the dark look.
+
+Two props set the text of one editor, so two editors on a page can differ:
+
+- `locale`: `"en"` or `"pt-BR"`. It sets `lang` on that editor and leaves the page's `lang` and title and the saved choice alone. The English text shows until the Portuguese file loads, and stays if it can't. Without it the editor follows the page's language, which in a host page is English.
+- `linkErrorMessage`: shown instead of the message for a link the browser can't fetch (a blocked server, CORS or no network), for example to tell people to download the file and open it. It is used as given in every language. The other link errors keep their own messages.
+
+```tsx
+<MaskEditor locale="pt-BR" linkErrorMessage="Baixe o arquivo e abra ele aqui." />
+```
 
 The OCR models and the wasm runtime are too big to ship inside the component, so you serve them yourself, from the same origin as the page, at the `ocrBase` URL. Copy these four files there:
 

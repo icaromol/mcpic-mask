@@ -1,6 +1,17 @@
-import { useSyncExternalStore } from "react";
+import {
+  type Context,
+  createContext,
+  useContext,
+  useSyncExternalStore,
+} from "react";
+import type { Locale } from "../i18n/locales";
 import en from "../i18n/messages/en.json";
-import { createI18n, type MessageSchema } from "./i18n-core";
+import {
+  createI18n,
+  type MessageKey,
+  type MessageSchema,
+  type Named,
+} from "./i18n-core";
 
 const loaders = import.meta.glob<{ default: MessageSchema }>([
   "../i18n/messages/*.json",
@@ -14,11 +25,18 @@ export const i18n = createI18n(
 
 export const { defaultLabels, savedLocale, setLocale, chooseLocale } = i18n;
 
+/** Text the host sets for one editor. */
+export const HostText: Context<{
+  locale?: Locale | undefined;
+  linkErrorMessage?: string | undefined;
+}> = createContext({});
+
 export function useTranslation() {
-  const locale = useSyncExternalStore(
-    i18n.subscribe,
-    i18n.getLocale,
-    i18n.getLocale,
-  );
-  return { t: i18n.t, n: i18n.n, locale };
+  const { locale: pinned } = useContext(HostText);
+  const snapshot = () => i18n.shownLocale(pinned);
+  const locale = useSyncExternalStore(i18n.subscribe, snapshot, snapshot);
+  return {
+    t: (key: MessageKey, named?: Named) => i18n.t(key, named, locale),
+    locale,
+  };
 }

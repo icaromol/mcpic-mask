@@ -1,6 +1,7 @@
 import {
   type Ref,
   useCallback,
+  useContext,
   useEffect,
   useId,
   useImperativeHandle,
@@ -14,7 +15,7 @@ import {
   type UrlErrorCode,
   UrlLoadError,
 } from "../input/load-url";
-import { useTranslation } from "./i18n";
+import { HostText, useTranslation } from "./i18n";
 
 export interface UrlFormHandle {
   supersede: () => void;
@@ -33,6 +34,7 @@ interface UrlError {
 
 export function UrlForm({ ref, onStart, onLoad }: UrlFormProps) {
   const { t } = useTranslation();
+  const { linkErrorMessage } = useContext(HostText);
   const id = useId();
   const [address, setAddress] = useState("");
   const [loading, setLoading] = useState(false);
@@ -141,10 +143,11 @@ export function UrlForm({ ref, onStart, onLoad }: UrlFormProps) {
       )}
       {error && (
         <p className="error" role="alert">
-          {t(`input.url.errors.${error.key}`, {
-            status: error.status ?? 0,
-            max: URL_MAX_MB,
-          })}
+          {(error.key === "network" && linkErrorMessage) ||
+            t(`input.url.errors.${error.key}`, {
+              status: error.status ?? 0,
+              max: URL_MAX_MB,
+            })}
         </p>
       )}
     </form>

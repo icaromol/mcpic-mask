@@ -2,13 +2,14 @@ import {
   type ReactElement,
   type ReactNode,
   useCallback,
+  useContext,
   useEffect,
   useRef,
   useState,
 } from "react";
 import { setOcrBase } from "../browser/ocr-base";
 import type { LoadedImage } from "../input/load-image";
-import { useTranslation } from "./i18n";
+import { HostText, i18n, useTranslation } from "./i18n";
 import { ImageInput } from "./image-input";
 import "./mask-editor.css";
 
@@ -23,14 +24,31 @@ export interface MaskEditorProps {
   landing?: (onLoad: (image: LoadedImage) => void) => ReactNode;
   /** URL where the host serves the OCR runtime files. */
   ocrBase?: string;
+  /** Language of this editor. Without it the page's language decides. */
+  locale?: "en" | "pt-BR";
+  /** Replaces the message shown when the browser can't fetch an image from a link. */
+  linkErrorMessage?: string;
 }
 
 export function MaskEditor({
-  header,
-  landing,
-  ocrBase,
+  locale,
+  linkErrorMessage,
+  ...props
 }: MaskEditorProps): ReactElement {
-  const { t } = useTranslation();
+  useEffect(() => {
+    if (locale) void i18n.preload(locale);
+  }, [locale]);
+
+  return (
+    <HostText value={{ locale, linkErrorMessage }}>
+      <Frame {...props} />
+    </HostText>
+  );
+}
+
+function Frame({ header, landing, ocrBase }: MaskEditorProps): ReactElement {
+  const { t, locale } = useTranslation();
+  const { locale: pinned } = useContext(HostText);
   const [session, setSession] = useState<{
     Editor: EditorComponent;
     image: LoadedImage;
@@ -93,7 +111,7 @@ export function MaskEditor({
   }
 
   return (
-    <div className="mask-editor">
+    <div className="mask-editor" lang={pinned && locale}>
       {header}
       {session ? (
         <session.Editor initial={session.image} />

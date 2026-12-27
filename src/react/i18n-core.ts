@@ -49,8 +49,8 @@ export function createI18n(
     return interpolate(template, named);
   }
 
-  function t(key: MessageKey, named?: Named): string {
-    return translate(key, named, locale);
+  function t(key: MessageKey, named?: Named, into = locale): string {
+    return translate(key, named, into);
   }
 
   function n(value: number): string {
@@ -79,6 +79,21 @@ export function createI18n(
     );
   }
 
+  function notify(): void {
+    for (const listener of listeners) listener();
+  }
+
+  // Fetches a language for one editor, leaving the page's alone. A failed file leaves English.
+  function preload(target: Locale): Promise<void> {
+    return loadLocale(target).then(notify, () => {});
+  }
+
+  // The language on screen: an editor pinned to one shows English until its file is here.
+  function shownLocale(pinned?: Locale): string {
+    if (!pinned) return locale;
+    return messages.has(pinned) ? pinned : DEFAULT_LOCALE;
+  }
+
   // A locale file that fails to load leaves the current locale in place, so the page still mounts.
   // A selection that a newer one overtook while loading applies nothing and returns false.
   async function setLocale(target: Locale): Promise<boolean> {
@@ -92,7 +107,7 @@ export function createI18n(
     locale = target;
     document.documentElement.lang = target;
     document.title = t("app.title");
-    for (const listener of listeners) listener();
+    notify();
     return true;
   }
 
@@ -119,6 +134,8 @@ export function createI18n(
     n,
     getLocale,
     subscribe,
+    preload,
+    shownLocale,
     defaultLabels,
     setLocale,
     savedLocale,
