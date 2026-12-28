@@ -43,7 +43,15 @@ beforeAll(async () => {
   await screenshot(input, ["API key:", FAKE_KEY]);
 });
 
-describe("mask_redact", () => {
+describe("redact", () => {
+  it("is one tool named redact, described by the words agents search for", () => {
+    expect(tools).toHaveLength(1);
+    expect(tool?.name).toBe("redact");
+    expect(tool?.description).toMatch(/hide secrets/i);
+    expect(tool?.description).toMatch(/censor/i);
+    expect(tool?.description).toMatch(/mask/i);
+  });
+
   it("covers a fake key in a new file and never repeats it", async () => {
     const before = await readFile(input);
     const { isError, text } = await run({ path: input });
