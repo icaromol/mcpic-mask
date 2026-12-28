@@ -9,6 +9,7 @@ import type { Found } from "../core/detect/find.ts";
 import { checkTerm } from "../core/detect/terms.ts";
 import { findSecrets } from "../core/find-secrets.ts";
 import { closeOcr } from "../core/ocr/engine.ts";
+import { drawUpright } from "./png-orientation.ts";
 import type { ToolDefinition, ToolResult } from "./tool.ts";
 
 // The same limit the app puts on a loaded image.
@@ -168,12 +169,10 @@ async function detectAndCover(
   target: string,
   options: { enabled: readonly Toggle[]; terms: Term[]; cover: Cover },
 ): Promise<{ output: Uint8Array | null; found: Found[] }> {
-  // Decoding applies the EXIF orientation: boxes are in the coordinates of what gets written.
-  const image = await loadImage(bytes);
-  const { width, height } = image;
-  const canvas = createCanvas(width, height);
+  // The EXIF orientation is applied: boxes are in the coordinates of what gets written.
+  const canvas = drawUpright(bytes, await loadImage(bytes));
+  const { width, height } = canvas;
   const context = canvas.getContext("2d");
-  context.drawImage(image, 0, 0);
 
   let found: Found[];
   running += 1;

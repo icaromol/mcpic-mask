@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { storedAs, tiff, unreliablePngs, withExif } from "./png-fixtures.ts";
 import { tools } from "./tools.ts";
 
 const tool = tools[0];
@@ -125,6 +126,59 @@ describe("redact", () => {
       upright.width,
       upright.height,
     ]);
+  }, 60_000);
+
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])(
+    "covers the key in a PNG with orientation %i",
+    async (orientation) => {
+      const upright = await readFile(input);
+      const tagged = join(dir, `tagged-${orientation}.png`);
+      await writeFile(
+        tagged,
+        withExif(await storedAs(upright, orientation), tiff(orientation)),
+      );
+      const plain = JSON.parse(
+        (
+          await run({
+            path: input,
+            output_path: join(dir, "plain.png"),
+            overwrite: true,
+          })
+        ).text,
+      );
+
+      const summary = JSON.parse((await run({ path: tagged })).text);
+
+      expect(summary.covered).toBeGreaterThan(0);
+      expect(summary.boxes).toEqual(plain.boxes);
+      const shown = async (path: string) => {
+        const image = await loadImage(await readFile(path));
+        const context = createCanvas(image.width, image.height).getContext(
+          "2d",
+        );
+        context.drawImage(image, 0, 0);
+        return context.getImageData(0, 0, image.width, image.height);
+      };
+      expect(await shown(summary.output_path)).toEqual(
+        await shown(plain.output_path),
+      );
+    },
+    60_000,
+  );
+
+  it("writes nothing for a PNG whose orientation is not certain", async () => {
+    const output = join(dir, "unsure-out.png");
+    for (const [name, bytes] of unreliablePngs(await readFile(input))) {
+      const source = join(dir, "unsure.png");
+      await writeFile(source, bytes);
+      const { isError, text } = await run({
+        path: source,
+        output_path: output,
+      });
+      expect(isError, name).toBe(true);
+      expect(text, name).toContain("Could not process");
+    }
+    await expect(readFile(output)).rejects.toThrow();
   }, 60_000);
 
   it("does not overwrite unless asked", async () => {
