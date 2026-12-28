@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.0 (2026-12-28)
+
+### ⚠ BREAKING CHANGES
+
+* the MCP tool `mask_redact` is now `redact`, with no alias
+
 ## 0.11.0 (2026-12-28)
 
 ### Features
