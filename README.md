@@ -4,6 +4,8 @@
 
 <p><a href="https://github.com/icaromol/mcpic"><img src="https://raw.githubusercontent.com/icaromol/mcpic/main/brand/icon-48.png" alt="mcpic" width="20" height="20"></a> Part of <a href="https://github.com/icaromol/mcpic">mcpic</a>, free image tools for AI agents.</p>
 
+[mcpic](https://github.com/icaromol/mcpic) is a set of free image tools for AI agents, served by one MCP server, `@mcpic/mcp`. Each engine has its own package. This one, `@mcpic/mask`, provides `redact`; the others are `blur`, `vectorize` (from the svgify engine) and `logokit`. These names take effect with the next releases: the published server still lists the previous names.
+
 Hide secrets in screenshots. Load an image, let shotmask find the passwords, keys and text you want hidden, cover them, download the result. Free, no account, no watermark. Your image stays on your device. Loading by URL is fetched by your browser straight from the image's own server (see Privacy).
 
 > **Review before you share.** mask can miss text and cover the wrong place, and no tool finds everything. You have to review the whole image yourself before you share it.
@@ -82,7 +84,7 @@ shotmask deals only with protecting confidential information in images. It is no
 
 ## MCP tool
 
-`@mcpic/mask/mcp` exports the `mask_redact` tool definition for the mcpic MCP server. It takes the absolute path of a local image, runs OCR and the same detection rules in Node, covers what it finds in the pixels and writes a new file, `<name>-redacted` next to the image or `output_path`. It never overwrites a file unless asked, writes nothing when it finds nothing, and answers with categories and positions, not the text. The OCR language data ships in the package, so nothing is sent over the network.
+`@mcpic/mask/mcp` exports the `redact` tool definition for the mcpic MCP server. The tool hides, censors or masks secrets in a local screenshot. It takes the absolute path of a local image, runs OCR and the same detection rules in Node, covers what it finds in the pixels and writes a new file, `<name>-redacted` next to the image or `output_path`. It never overwrites a file unless asked, writes nothing when it finds nothing, and answers with categories and positions, not the text. The OCR language data ships in the package, so nothing is sent over the network.
 
 ## React editor
 
