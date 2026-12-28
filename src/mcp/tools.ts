@@ -294,11 +294,11 @@ async function redact(args: Record<string, unknown>): Promise<ToolResult> {
 
 export const tools: ToolDefinition[] = [
   {
-    name: "mask_redact",
+    name: "redact",
     title: "Hide secrets in a screenshot",
     description:
-      "Reads a local image with OCR on this machine, finds passwords, API keys, tokens and personal data, " +
-      "covers them in the pixels and writes a new file (<name>-redacted next to the image, or output_path). " +
+      "Hide secrets in a screenshot: reads a local image with OCR on this machine, finds passwords, API keys, tokens and personal data, " +
+      "censors them by covering them in the pixels (a mask over each one) and writes a new file (<name>-redacted next to the image, or output_path). " +
       "Returns what was covered by category and position, never the text. Nothing is sent over the network. " +
       "Detection can miss things, so the result needs a look before it is shared.",
     inputSchema: {

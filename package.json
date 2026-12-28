@@ -1,7 +1,7 @@
 {
   "name": "@mcpic/mask",
   "version": "0.11.0",
-  "description": "Hide secrets in screenshots, locally: OCR and detection engine plus the mask_redact MCP tool",
+  "description": "Hide secrets in screenshots, locally: OCR and detection engine plus the redact MCP tool",
   "keywords": [
     "redact",
     "screenshot",
@@ -11,7 +11,7 @@
     "pii",
     "mcp"
   ],
-  "homepage": "https://github.com/icaromol/mcpic-mask#readme",
+  "homepage": "https://mask.mcpic.app",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/icaromol/mcpic-mask.git"
