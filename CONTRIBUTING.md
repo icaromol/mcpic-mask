@@ -43,6 +43,7 @@ The project provides these scripts:
 | `pnpm test` | Unit tests |
 | `pnpm test:e2e` | End-to-end tests, including accessibility and the network check |
 | `pnpm build` | Production build |
+| `pnpm ci:extra` | The other checks CI runs after `pnpm build`: size budgets, audit and the Docker image (needs Docker) |
 | `pnpm size` | Size budgets of the build (run `pnpm build` first), including the on-demand OCR worker and wasm |
 | `pnpm build:core` then `node corpus/gate.mjs` | Run the Node OCR over the committed corpus subset and fail on a missed secret |
 
@@ -64,7 +65,7 @@ Branch from `main`, one branch per change, named after the Conventional Commits 
 
 The repository uses **squash merge only**. The **pull request title** becomes the commit on `main`, so that is the one line that has to be right. It follows [Conventional Commits](https://www.conventionalcommits.org/): `type: short description` in the imperative, lowercase, no period. A check on every pull request rejects a title that does not fit. Commits inside your branch can say anything.
 
-[release-please](https://github.com/googleapis/release-please) reads those titles on `main` to pick the next version and write the changelog, so you never edit `CHANGELOG.md` or the `version` in `package.json`. release-please opens a release pull request with the next version and the changelog, and the release only goes out when the maintainer merges it.
+[release-please](https://github.com/googleapis/release-please) reads those titles on `main` to pick the next version and write the changelog, so you never edit `CHANGELOG.md` or the `version` in `package.json`. release-please opens a release pull request with the next version and the changelog. The release workflow then verifies that pull request, merges it and publishes to npm, with no manual approval: merging a `feat`, `fix`, `perf`, `revert` or breaking change ends in a publish.
 
 | Type | Use it for | Effect on the release |
 | --- | --- | --- |
