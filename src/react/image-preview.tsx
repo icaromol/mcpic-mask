@@ -29,6 +29,7 @@ export interface ImagePreviewHandle {
 
 interface ImagePreviewProps {
   ref?: Ref<ImagePreviewHandle>;
+  hintId: string;
   bitmap: ImageBitmap;
   operations: Operation[];
   selectedId: number | null;
@@ -179,6 +180,7 @@ function drawProposal(
 
 export function ImagePreview({
   ref,
+  hintId,
   bitmap,
   operations,
   selectedId,
@@ -226,6 +228,8 @@ export function ImagePreview({
     const element = canvas.current;
     if (!element) return;
     event.preventDefault();
+    // preventDefault keeps the click from focusing the canvas, and the shortcuts follow focus.
+    element.focus({ preventScroll: true });
     const point = toImage(event);
 
     if (selected) {
@@ -392,7 +396,7 @@ export function ImagePreview({
       className="preview"
       tabIndex={0}
       role="application"
-      aria-describedby="region-hint"
+      aria-describedby={hintId}
       aria-label={t("operations.canvas")}
       onKeyDown={onKeyDown}
       onPointerDown={onPointerDown}

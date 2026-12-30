@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { MAX_STRENGTH, MIN_STRENGTH } from "../core/cover/effects";
 import type { CoverType } from "../core/cover/types";
 import { BLACK, BULLETS, FAKE_PASSWORD, WHITE } from "../ui/operations";
@@ -67,6 +67,7 @@ export function CoverPanel({
   onApplyAll,
 }: CoverPanelProps) {
   const { t } = useTranslation();
+  const id = useId();
   const effect = type === "pixelate" || type === "blur";
   const [custom, setCustom] = useState("#2563eb");
   // Explicit, because a custom colour can equal black or white and must still show as Custom.
@@ -150,7 +151,7 @@ export function CoverPanel({
           <label key={kind} className={selected(type === kind)}>
             <input
               type="radio"
-              name="cover-type"
+              name={`${id}cover-type`}
               checked={type === kind}
               onChange={() => onChooseType(kind)}
             />
@@ -179,7 +180,7 @@ export function CoverPanel({
             <label key={preset} className={selected(textChoice === preset)}>
               <input
                 type="radio"
-                name="cover-replacement"
+                name={`${id}cover-replacement`}
                 checked={textChoice === preset}
                 onChange={() => chooseText(preset)}
               />
@@ -192,7 +193,7 @@ export function CoverPanel({
           <label className={selected(textChoice === "free")}>
             <input
               type="radio"
-              name="cover-replacement"
+              name={`${id}cover-replacement`}
               checked={textChoice === "free"}
               onChange={chooseFree}
             />
@@ -217,13 +218,13 @@ export function CoverPanel({
       {effect && (
         <div className="slider">
           <span>
-            <label htmlFor="cover-strength">{t("cover.strength")}</label>
-            <output htmlFor="cover-strength" aria-hidden="true">
+            <label htmlFor={`${id}strength`}>{t("cover.strength")}</label>
+            <output htmlFor={`${id}strength`} aria-hidden="true">
               {strength}%
             </output>
           </span>
           <input
-            id="cover-strength"
+            id={`${id}strength`}
             type="range"
             min={MIN_STRENGTH}
             max={MAX_STRENGTH}
@@ -249,7 +250,7 @@ export function CoverPanel({
             <label key={preset} className={selected(choice === preset)}>
               <input
                 type="radio"
-                name="cover-color"
+                name={`${id}cover-color`}
                 checked={choice === preset}
                 onChange={() => choosePreset(preset)}
               />
@@ -265,7 +266,7 @@ export function CoverPanel({
             <label>
               <input
                 type="radio"
-                name="cover-color"
+                name={`${id}cover-color`}
                 checked={choice === "custom"}
                 onChange={chooseCustom}
               />

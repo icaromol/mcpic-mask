@@ -30,7 +30,7 @@ for (const locale of ["en", "pt-BR"] as const) {
       await loadViaPicker(page, "ocr-sample.png", ocrPng);
       await expect(page.getByLabel(canvasLabel[locale])).toBeVisible();
 
-      const notice = page.locator("#review-notice");
+      const notice = page.locator('[id$="review-notice"]');
       const button = page.getByRole("button", { name: download });
       await expect(notice).toHaveText(`${title} ${body}`);
       await expect(button).toHaveAccessibleDescription(`${title} ${body}`);

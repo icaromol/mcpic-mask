@@ -97,7 +97,9 @@ import "@mcpic/mask/react/style.css";
 <MaskEditor ocrBase="/ocr" />;
 ```
 
-All props are optional: `header` (nothing by default), `landing` (a function that receives `onLoad` and returns the screen shown until an image is loaded; the default is the image input) and `ocrBase` (the URL where you serve the OCR files; `/ocr` by default, read when the OCR first runs), plus `locale` and `linkErrorMessage`, below. The stylesheet only styles what is inside the `.mask-editor` element, and it carries its own colours and font. Add the `dark` class to `<html>` for the dark look.
+All props are optional: `header` (nothing by default), `landing` (a function that receives `onLoad` and returns the screen shown until an image is loaded; the default is the image input) and `ocrBase` (the URL where you serve the OCR files, absolute or relative to the page; `/ocr` by default; each editor reads from its own), plus `locale` and `linkErrorMessage`, below. The stylesheet only styles what is inside the `.mask-editor` element, and it carries its own colours and font. Add the `dark` class to `<html>` for the dark look.
+
+With more than one editor on a page, a paste, a drop and the undo, redo and delete shortcuts act on the editor they happen in. On the blank page (`body`) they count only when there is a single editor, and on your own content they are left to you.
 
 Two props set the text of one editor, so two editors on a page can differ:
 
@@ -111,7 +113,11 @@ Two props set the text of one editor, so two editors on a page can differ:
 The OCR models and the wasm runtime are too big to ship inside the component, so you serve them yourself, from the same origin as the page, at the `ocrBase` URL. Copy these four files there:
 
 - `PP-OCRv6_small_det.ort`, `PP-OCRv6_small_rec.ort` and `ppocrv6_dict.txt` from `node_modules/@mcpic/mask/dist-core/ocr/models/`;
-- `ort-wasm-simd-threaded.wasm` from `node_modules/onnxruntime-node/dist/` (that package is onnxruntime-web under an alias).
+- `ort-wasm-simd-threaded.wasm` from onnxruntime-web, which the package depends on under the name `onnxruntime-node`. It is not always at the root of your `node_modules` (pnpm keeps it out), so ask Node for its path, from your project folder:
+
+  ```sh
+  node -p "require('node:module').createRequire(require.resolve('@mcpic/mask/react')).resolve('onnxruntime-node/ort-wasm-simd-threaded.wasm')"
+  ```
 
 The OCR runs in a worker that the package ships as its own file, found through `new URL(..., import.meta.url)`, so your bundler has to keep that file next to the code that asks for it. The page needs a CSP at least this open: `script-src 'self' 'wasm-unsafe-eval'`, `worker-src 'self'`, `style-src 'self'`, `img-src 'self' blob: data:`, `connect-src 'self' https:` and `font-src 'self'`. `connect-src https:` is for loading an image by URL: the browser asks the image's own server directly, with no proxy, so it works only when that server allows it with CORS.
 
@@ -123,14 +129,16 @@ The React UI replaced the Vue one, and React's runtime is most of the difference
 | --- | --- | --- | --- |
 | Landing first load JS, en | 47.78 kB | 69.79 kB | 70 kB |
 | Landing first load JS, pt-BR | 53.67 kB | 75.5 kB | 76 kB |
-| Editor first load JS, pt-BR | 65.1 kB | 85.88 kB | 86 kB |
+| Editor first load JS, pt-BR | 65.1 kB | 85.88 kB | 86.5 kB |
 | Detection code (on demand) | 3.6 kB | 3.63 kB | 3.7 kB |
 | URL address field (on demand) | 1.56 kB | 1.42 kB | 1.8 kB |
 | Term matching, RE2 (on demand) | 40.61 kB | 40.61 kB | 41 kB |
 | All JS | 110.87 kB | 131.54 kB | 195 kB |
-| OCR client (on demand) | 0.77 kB | 0.81 kB | 0.82 kB |
+| OCR client (on demand) | 0.77 kB | 0.81 kB | 0.87 kB |
 | OCR worker (on demand) | 53.37 kB | 53.37 kB | 56 kB |
 | OCR wasm runtime (on demand) | 2.45 MB | 2.45 MB | 2.58 MB |
+
+Later editor bug fixes took the editor first load to 86.16 kB and the OCR client to 0.84 kB, so those two limits were raised.
 
 ## License
 

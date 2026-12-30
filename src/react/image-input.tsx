@@ -23,6 +23,24 @@ interface ImageInputProps {
   onDragging?: (value: boolean) => void;
 }
 
+// True when the editor around `node` is the one an event is for: the one it happened in, or the
+// only one on the page when it happened on the blank page.
+export function isForEditor(node: Element | null, event: Event): boolean {
+  const editor = node?.closest(".mask-editor");
+  if (!editor) return false;
+  const path = event.composedPath();
+  if (path.includes(editor)) return true;
+  const [target] = path;
+  const editors = document.querySelectorAll(".mask-editor");
+  return (
+    (target === window ||
+      target === document.body ||
+      target === document.documentElement) &&
+    editors.length === 1 &&
+    editors[0] === editor
+  );
+}
+
 type TooLarge = { width: number; height: number; max: number };
 
 type LazyForm = (props: UrlFormProps) => ReactNode;
@@ -63,6 +81,7 @@ export function ImageInput({
   onDragging,
 }: ImageInputProps) {
   const { t } = useTranslation();
+  const root = useRef<HTMLElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const urlForm = useRef<UrlFormHandle>(null);
   const [failed, setFailed] = useState(false);
@@ -121,19 +140,24 @@ export function ImageInput({
       latest.current.onDragging?.(value);
     }
 
+    const mine = (event: Event) => isForEditor(root.current, event);
+
     function onPaste(event: ClipboardEvent) {
+      if (!mine(event)) return;
       const file = firstImageFile(event.clipboardData);
       if (!file) return;
       event.preventDefault();
       void loadFile(file);
     }
 
-    function onDragEnter() {
+    function onDragEnter(event: DragEvent) {
+      if (!mine(event)) return;
       depth += 1;
       setDrag(true);
     }
 
-    function onDragLeave() {
+    function onDragLeave(event: DragEvent) {
+      if (!mine(event)) return;
       depth -= 1;
       if (depth <= 0) {
         depth = 0;
@@ -142,10 +166,11 @@ export function ImageInput({
     }
 
     function onDragOver(event: DragEvent) {
-      if (event.dataTransfer) event.preventDefault();
+      if (event.dataTransfer && mine(event)) event.preventDefault();
     }
 
     function onDrop(event: DragEvent) {
+      if (!mine(event)) return;
       event.preventDefault();
       depth = 0;
       setDrag(false);
@@ -171,6 +196,7 @@ export function ImageInput({
 
   return (
     <section
+      ref={root}
       className={`input${dragging ? " dragging" : ""}${compact ? " compact" : ""}`}
     >
       {compact ? (

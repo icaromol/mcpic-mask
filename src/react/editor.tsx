@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -44,7 +45,7 @@ import {
 import { DetectPanel } from "./detect-panel";
 import { ExportPanel } from "./export-panel";
 import { defaultLabels, useTranslation } from "./i18n";
-import { ImageInput } from "./image-input";
+import { ImageInput, isForEditor } from "./image-input";
 import { ImagePreview, type ImagePreviewHandle } from "./image-preview";
 
 const NON_TEXT_INPUTS = new Set(["radio", "checkbox", "color", "range"]);
@@ -83,6 +84,8 @@ export function Editor({ initial }: { initial: LoadedImage }) {
   const [strength, setStrength] = useState(DEFAULT_STRENGTH);
   const [detectionIncomplete, setDetectionIncomplete] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const hintId = useId();
   const preview = useRef<ImagePreviewHandle>(null);
   const lastNudge = useRef<Nudge | null>(null);
   const nextProposalId = useRef(1);
@@ -319,6 +322,7 @@ export function Editor({ initial }: { initial: LoadedImage }) {
 
   useEffect(() => {
     function onKeydown(event: KeyboardEvent) {
+      if (!isForEditor(root.current, event)) return;
       const modifier = event.ctrlKey || event.metaKey;
       if (modifier && event.key.toLowerCase() === "z") {
         if (isEditable(event.target, true)) return;
@@ -342,7 +346,7 @@ export function Editor({ initial }: { initial: LoadedImage }) {
   });
 
   return (
-    <div className="layout editing wrap">
+    <div ref={root} className="layout editing wrap">
       <aside className="controls">
         <fieldset className="group">
           <legend>{t("editor.image")}</legend>
@@ -385,7 +389,7 @@ export function Editor({ initial }: { initial: LoadedImage }) {
           <p className="count">
             {t("operations.count", { count: operations.length })}
           </p>
-          <p id="region-hint" className="hint">
+          <p id={hintId} className="hint">
             {t("operations.hint")}
           </p>
           <p className="visually-hidden" role="status" data-testid="selection">
@@ -426,6 +430,7 @@ export function Editor({ initial }: { initial: LoadedImage }) {
         <figure>
           <ImagePreview
             ref={preview}
+            hintId={hintId}
             bitmap={image.bitmap}
             operations={operations}
             selectedId={selectedId}

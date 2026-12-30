@@ -1,11 +1,12 @@
 import { ocrBase, ocrFiles } from "virtual:ocr-assets";
 import type { OcrProgress, OcrResult } from "../core/ocr/types";
-import { getOcrBase } from "./ocr-base";
 import type { FromWorker, ToWorker } from "./ocr-protocol";
 
 export interface OcrOptions {
   signal?: AbortSignal;
   onProgress?: (progress: OcrProgress) => void;
+  // Where the host serves the OCR files. Unset: the location the build was made for.
+  base?: string | undefined;
 }
 
 export type OcrSource =
@@ -17,9 +18,14 @@ interface Pending {
   onProgress?: (progress: OcrProgress) => void;
 }
 
-let worker: Worker | undefined;
+interface Session {
+  worker: Worker;
+  pending: Map<number, Pending>;
+}
+
+// One worker for each OCR location.
+const sessions = new Map<string, Session>();
 let nextId = 0;
-const pending = new Map<number, Pending>();
 
 async function toPng(source: OcrSource): Promise<Uint8Array> {
   const canvas = new OffscreenCanvas(source.width, source.height);
@@ -42,21 +48,23 @@ function post(
   target.postMessage(message, transfer);
 }
 
-function fail(error: Error) {
-  worker?.terminate();
-  worker = undefined;
-  for (const call of pending.values()) call.reject(error);
-  pending.clear();
-}
-
 // The worker is made on the first call, so nothing of the OCR is requested before then. It stays
 // for the next call and holds the models, which it lets go of when idle.
-function ensureWorker(): Worker {
-  if (worker) return worker;
-  const created = new Worker(new URL("./ocr-worker.ts", import.meta.url), {
+function ensureSession(base: string): Session {
+  const known = sessions.get(base);
+  if (known) return known;
+  const worker = new Worker(new URL("./ocr-worker.ts", import.meta.url), {
     type: "module",
   });
-  created.onmessage = (event: MessageEvent<FromWorker>) => {
+  const pending = new Map<number, Pending>();
+  const session = { worker, pending };
+  const fail = (message: string) => {
+    worker.terminate();
+    sessions.delete(base);
+    for (const call of pending.values()) call.reject(new Error(message));
+    pending.clear();
+  };
+  worker.onmessage = (event: MessageEvent<FromWorker>) => {
     const message = event.data;
     const call = pending.get(message.id);
     if (!call) return;
@@ -68,17 +76,14 @@ function ensureWorker(): Worker {
     if (message.type === "result") call.resolve(message.result);
     else call.reject(new Error(message.message));
   };
-  created.onerror = (event) => {
+  worker.onerror = (event) => {
     event.preventDefault();
-    fail(new Error(event.message || "The OCR worker failed"));
+    fail(event.message || "The OCR worker failed");
   };
-  created.onmessageerror = () => fail(new Error("The OCR worker failed"));
-  post(created, {
-    type: "init",
-    assets: { base: getOcrBase() ?? ocrBase, files: ocrFiles },
-  });
-  worker = created;
-  return created;
+  worker.onmessageerror = () => fail("The OCR worker failed");
+  post(worker, { type: "init", assets: { base, files: ocrFiles } });
+  sessions.set(base, session);
+  return session;
 }
 
 // Runs OCR in a Web Worker. The runtime, the models and the dictionary load on the first call,
@@ -91,12 +96,14 @@ export async function recognize(
   signal?.throwIfAborted();
   const image = await toPng(source);
   signal?.throwIfAborted();
-  const target = ensureWorker();
+  // The worker would resolve a relative address against its own script, so do it here.
+  const base = new URL(`${options.base ?? ocrBase}/`, document.baseURI).href;
+  const { worker, pending } = ensureSession(base.slice(0, -1));
   const id = nextId++;
   return new Promise<OcrResult>((resolve, reject) => {
     const onAbort = () => {
       pending.delete(id);
-      post(target, { type: "cancel", id });
+      post(worker, { type: "cancel", id });
       reject(signal?.reason);
     };
     const settle = <T>(finish: (value: T) => void) => {
@@ -111,6 +118,6 @@ export async function recognize(
       onProgress,
     });
     signal?.addEventListener("abort", onAbort, { once: true });
-    post(target, { type: "recognize", id, image }, [image.buffer]);
+    post(worker, { type: "recognize", id, image }, [image.buffer]);
   });
 }

@@ -137,7 +137,7 @@
         "dist/assets/locales/pt-BR-*.js",
         "dist/assets/editor/*.js"
       ],
-      "limit": "86 kB"
+      "limit": "86.5 kB"
     },
     {
       "name": "Detection code (on demand)",
@@ -169,7 +169,7 @@
     {
       "name": "OCR client (on demand)",
       "path": "dist/assets/ocr/recognize-*.js",
-      "limit": "0.82 kB"
+      "limit": "0.87 kB"
     },
     {
       "name": "OCR worker, PaddleOCR and onnxruntime glue (on demand)",

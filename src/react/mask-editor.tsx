@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { setOcrBase } from "../browser/ocr-base";
 import type { LoadedImage } from "../input/load-image";
 import { HostText, i18n, useTranslation } from "./i18n";
 import { ImageInput } from "./image-input";
@@ -33,6 +32,7 @@ export interface MaskEditorProps {
 export function MaskEditor({
   locale,
   linkErrorMessage,
+  ocrBase,
   ...props
 }: MaskEditorProps): ReactElement {
   useEffect(() => {
@@ -40,13 +40,13 @@ export function MaskEditor({
   }, [locale]);
 
   return (
-    <HostText value={{ locale, linkErrorMessage }}>
+    <HostText value={{ locale, linkErrorMessage, ocrBase }}>
       <Frame {...props} />
     </HostText>
   );
 }
 
-function Frame({ header, landing, ocrBase }: MaskEditorProps): ReactElement {
+function Frame({ header, landing }: MaskEditorProps): ReactElement {
   const { t, locale } = useTranslation();
   const { locale: pinned } = useContext(HostText);
   const [session, setSession] = useState<{
@@ -57,10 +57,6 @@ function Frame({ header, landing, ocrBase }: MaskEditorProps): ReactElement {
   const [failed, setFailed] = useState(false);
   const waiting = useRef<LoadedImage | null>(null);
   const downloading = useRef(false);
-
-  useEffect(() => {
-    setOcrBase(ocrBase);
-  }, [ocrBase]);
 
   // The landing stays up until the editor chunk is here. A file dropped meanwhile replaces the
   // waiting one, and a failed load leaves the landing usable so the file can be dropped again.

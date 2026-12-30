@@ -12,10 +12,11 @@ createRoot(container).render(
       <MaskEditor
         locale="pt-BR"
         linkErrorMessage="Baixe o arquivo e abra ele aqui."
+        ocrBase="./ocr-a"
       />
     </section>
     <section data-testid="standard">
-      <MaskEditor />
+      <MaskEditor ocrBase="./ocr-b" />
     </section>
   </>,
 );
