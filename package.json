@@ -1,6 +1,6 @@
 {
   "name": "@mcpic/mask",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "description": "Hide secrets in screenshots, locally: OCR and detection engine plus the redact MCP tool",
   "keywords": [
     "redact",

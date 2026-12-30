@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.1](https://github.com/icaromol/mcpic-mask/compare/v0.12.0...v0.12.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* correct mask editor findings ([#12](https://github.com/icaromol/mcpic-mask/issues/12)) ([af6a456](https://github.com/icaromol/mcpic-mask/commit/af6a456637cf652364887784a9e00dd803bb7f8f))
+
 ## 0.12.0 (2026-12-28)
 
 ### ⚠ BREAKING CHANGES
