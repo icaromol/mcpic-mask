@@ -42,7 +42,8 @@ export function ReviewList({
   const { t } = useTranslation();
   const list = useRef<HTMLUListElement>(null);
   const settling = useRef<number | null>(null);
-  const [announcement, setAnnouncement] = useState("");
+  // Kept as key and count, so it follows a change of language.
+  const [announcement, setAnnouncement] = useState<[MessageKey, number]>();
 
   // Once an item is gone, focus goes to the item that took its place, or out of the list.
   useEffect(() => {
@@ -64,21 +65,19 @@ export function ReviewList({
     const left = proposals.length - 1;
     if (kind === "accept") onAccept(proposal.id);
     else onDismiss(proposal.id);
-    setAnnouncement(
-      t(kind === "accept" ? "review.accepted" : "review.dismissed", {
-        count: left,
-      }),
-    );
+    setAnnouncement([
+      kind === "accept" ? "review.accepted" : "review.dismissed",
+      left,
+    ]);
     onHighlight(null);
     settling.current = index;
   }
 
   function resolveAll(kind: "accept" | "dismiss") {
-    setAnnouncement(
-      t(kind === "accept" ? "review.acceptedAll" : "review.dismissedAll", {
-        count: proposals.length,
-      }),
-    );
+    setAnnouncement([
+      kind === "accept" ? "review.acceptedAll" : "review.dismissedAll",
+      proposals.length,
+    ]);
     if (kind === "accept") onAcceptAll();
     else onDismissAll();
     onHighlight(null);
@@ -88,7 +87,7 @@ export function ReviewList({
   return (
     <div className="review">
       <p className="visually-hidden" role="status" data-testid="review-status">
-        {announcement}
+        {announcement && t(announcement[0], { count: announcement[1] })}
       </p>
       {proposals.length > 0 && (
         <>

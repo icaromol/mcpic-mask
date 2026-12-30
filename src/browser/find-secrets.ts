@@ -6,10 +6,20 @@ import {
 
 export async function findSecrets(
   bitmap: ImageBitmap,
-  { enabled, terms, signal, onProgress }: FindOptions,
+  {
+    enabled,
+    terms,
+    signal,
+    onProgress,
+    ocrBase,
+  }: FindOptions & { ocrBase?: string | undefined },
 ): Promise<Found[]> {
   // The OCR client, and with it the worker, loads only now.
   const { recognize } = await import("./recognize");
-  const result = await recognize(bitmap, { signal, onProgress });
+  const result = await recognize(bitmap, {
+    signal,
+    onProgress,
+    base: ocrBase,
+  });
   return findInResult(result, bitmap, enabled, terms);
 }

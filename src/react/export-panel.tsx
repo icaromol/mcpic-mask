@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { Operation } from "../core/cover/types";
 import { downloadBlob, type ExportFormat, exportImage } from "../export/export";
 import { isEffect } from "../ui/operations";
@@ -30,6 +30,7 @@ export function ExportPanel({
   incomplete,
 }: ExportPanelProps) {
   const { t } = useTranslation();
+  const id = useId();
   const [format, setFormat] = useState<ExportFormat>("png");
   const [confirmed, setConfirmed] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -108,16 +109,16 @@ export function ExportPanel({
   return (
     <fieldset className="group">
       <legend>{t("export.title")}</legend>
-      <p id="review-notice" className="note">
+      <p id={`${id}review-notice`} className="note">
         <strong>{`${t("export.reviewTitle")}.`}</strong>{" "}
         {t("export.reviewNotice")}
       </p>
       <div className="row">
-        <label className="visually-hidden" htmlFor="export-format">
+        <label className="visually-hidden" htmlFor={`${id}export-format`}>
           {t("export.format")}
         </label>
         <select
-          id="export-format"
+          id={`${id}export-format`}
           value={format}
           onChange={(event) => setFormat(event.target.value as ExportFormat)}
         >
@@ -130,7 +131,7 @@ export function ExportPanel({
         <button
           type="button"
           className="primary grow"
-          aria-describedby="review-notice"
+          aria-describedby={`${id}review-notice`}
           disabled={!canExport}
           onClick={() => void runExport()}
         >

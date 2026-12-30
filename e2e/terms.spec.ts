@@ -21,7 +21,7 @@ const items = (page: Page) => page.locator(".proposals li");
 const regions = (page: Page) => page.getByText(/^Regions: \d+$/);
 const termList = (page: Page) =>
   page.getByRole("list", { name: "Text to hide" });
-const termError = (page: Page) => page.locator("#term-error");
+const termError = (page: Page) => page.locator('[id$="term-error"]');
 
 async function open(page: Page) {
   await page.goto("/");
@@ -170,7 +170,7 @@ test("an invalid, too complex or repeated entry shows an inline error and adds n
   await addTerm(page, "(unclosed", "Pattern (regex)");
   await expect(termError(page)).toContainText("Not a valid pattern");
   await expect(input).toHaveAttribute("aria-invalid", "true");
-  await expect(input).toHaveAttribute("aria-describedby", "term-error");
+  await expect(input).toHaveAttribute("aria-describedby", /term-error$/);
   await expect(input).toHaveValue("(unclosed");
 
   // Typing clears the message; a literal with the same characters is fine.
@@ -212,7 +212,9 @@ test.describe("pt-BR", () => {
       .selectOption({ label: "Padrão (regex)" });
     await input.fill("(aberto");
     await input.press("Enter");
-    await expect(page.locator("#term-error")).toContainText("Padrão inválido");
+    await expect(page.locator('[id$="term-error"]')).toContainText(
+      "Padrão inválido",
+    );
 
     await input.fill("order \\d+");
     await input.press("Enter");

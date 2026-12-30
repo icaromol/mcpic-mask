@@ -3,8 +3,9 @@
 // /assets/ path baked in.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = new URL("..", import.meta.url).pathname;
+const root = fileURLToPath(new URL("..", import.meta.url));
 const out = join(root, "dist-core/react");
 const problems = [];
 
@@ -62,6 +63,38 @@ function selectorsOf(list) {
   return parts.map((part) => part.trim()).filter(Boolean);
 }
 
+// True when the selector picks .mask-editor or something inside it.
+function insideEditor(selector) {
+  // What is left in parentheses or brackets says nothing about where the element is,
+  // except an :is() or :where() whose every alternative is a compound with .mask-editor.
+  let flat = selector.replace(/\[[^\]]*\]/g, "[]");
+  let before;
+  do {
+    before = flat;
+    flat = flat.replace(
+      /(:(?:is|where))?\(([^()]*)\)/g,
+      (_, pseudo = "", args) =>
+        pseudo &&
+        args
+          .split(",")
+          .every((part) =>
+            /^[^\s>+~]*\.mask-editor(?![\w-])[^\s>+~]*$/.test(part.trim()),
+          )
+          ? ".mask-editor"
+          : pseudo,
+    );
+  } while (flat !== before);
+  // Compounds at the even indexes, the combinator that follows each at the odd ones.
+  const parts = flat.split(/\s*([>+~])\s*|\s+/);
+  return parts.some(
+    (part, i) =>
+      i % 2 === 0 &&
+      /\.mask-editor(?![\w-])/.test(part) &&
+      parts[i + 1] !== "+" &&
+      parts[i + 1] !== "~",
+  );
+}
+
 // Index of the brace that closes the one opened at `open`.
 function closing(css, open) {
   let depth = 0;
@@ -104,7 +137,7 @@ function checkRules(css) {
       problems.push(`the CSS has an unexpected ${prelude.split(/\s/)[0]}`);
     } else {
       for (const selector of selectorsOf(prelude)) {
-        if (!selector.includes(".mask-editor")) {
+        if (!insideEditor(selector)) {
           problems.push(
             `the selector "${selector}" is not inside .mask-editor`,
           );

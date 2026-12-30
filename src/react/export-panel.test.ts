@@ -58,15 +58,15 @@ describe("the review notice in the export panel", () => {
 
     it(`names the download button in ${locale} through aria-describedby`, async () => {
       const html = await render(locale, true);
-      expect(html).toMatch(/<p id="review-notice"/);
-      expect(html).toMatch(/<button[^>]*aria-describedby="review-notice"/);
+      expect(html).toMatch(/<p id="[^"]*review-notice"/);
+      expect(html).toMatch(/<button[^>]*aria-describedby="[^"]*review-notice"/);
     });
   }
 
   it("is plain text: not an alert, not a live region, no control of its own", async () => {
     const html = await render("en", false);
     const paragraph = html.match(
-      /<p id="review-notice"[^>]*>[\s\S]*?<\/p>/,
+      /<p id="[^"]*review-notice"[^>]*>[\s\S]*?<\/p>/,
     )?.[0];
     expect(paragraph).toBeDefined();
     expect(paragraph).not.toMatch(/role=|aria-live|<button|<input/);

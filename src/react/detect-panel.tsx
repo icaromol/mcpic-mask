@@ -1,7 +1,9 @@
 import {
   type KeyboardEvent,
   useCallback,
+  useContext,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -16,8 +18,8 @@ import {
 } from "../core/detect/categories";
 import type { Found } from "../core/detect/find";
 import type { Proposal } from "../ui/proposals";
-import { useTranslation } from "./i18n";
-import type { MessageKey } from "./i18n-core";
+import { HostText, useTranslation } from "./i18n";
+import type { MessageKey, Named } from "./i18n-core";
 import { ReviewList } from "./review-list";
 
 interface DetectPanelProps {
@@ -71,11 +73,15 @@ export function DetectPanel({
   onHighlight,
 }: DetectPanelProps) {
   const { t } = useTranslation();
+  const { ocrBase } = useContext(HostText);
+  const id = useId();
   const [terms, setTerms] = useState<Term[]>([]);
   const [draft, setDraft] = useState("");
   const [draftMode, setDraftMode] = useState<TermMode>("text");
   const [draftError, setDraftError] = useState<MessageKey | null>(null);
-  const [termAnnouncement, setTermAnnouncement] = useState("");
+  // Kept as key and values, so it follows a change of language.
+  const [termAnnouncement, setTermAnnouncement] =
+    useState<[MessageKey, Named]>();
   const [phase, setPhase] = useState<Phase>("idle");
   const [progress, setProgress] = useState(0);
   const [foundCount, setFoundCount] = useState(0);
@@ -182,9 +188,10 @@ export function DetectPanel({
     // The input may have changed while the matching code was loading.
     if (latest.current.draft.trim() === value) setDraft("");
     setDraftError(null);
-    setTermAnnouncement(
-      t("detect.terms.added", { term: value, count: next.length }),
-    );
+    setTermAnnouncement([
+      "detect.terms.added",
+      { term: value, count: next.length },
+    ]);
   }
 
   function removeTerm(index: number) {
@@ -192,9 +199,10 @@ export function DetectPanel({
     if (!removed || running) return;
     const next = terms.filter((_, i) => i !== index);
     setTerms(next);
-    setTermAnnouncement(
-      t("detect.terms.removed", { term: removed.value, count: next.length }),
-    );
+    setTermAnnouncement([
+      "detect.terms.removed",
+      { term: removed.value, count: next.length },
+    ]);
     removedIndex.current = index;
   }
 
@@ -241,6 +249,7 @@ export function DetectPanel({
         enabled: [...enabled],
         terms: terms.map(({ mode, value }) => ({ mode, value })),
         signal: controller.signal,
+        ocrBase,
         onProgress: (update) => {
           if (current.current !== controller) return;
           setPhase(update.phase);
@@ -289,25 +298,25 @@ export function DetectPanel({
         <legend>{t("detect.terms.title")}</legend>
         <p className="hint">{t("detect.terms.hint")}</p>
         <div className="field">
-          <label htmlFor="term-input">{t("detect.terms.input")}</label>
+          <label htmlFor={`${id}term-input`}>{t("detect.terms.input")}</label>
           <input
-            id="term-input"
+            id={`${id}term-input`}
             ref={termInput}
             type="text"
             autoComplete="off"
             spellCheck={false}
             value={draft}
             aria-invalid={draftError !== null}
-            aria-describedby={draftError ? "term-error" : undefined}
+            aria-describedby={draftError ? `${id}term-error` : undefined}
             onChange={(event) => setDraft(event.target.value)}
             onInput={() => setDraftError(null)}
             onKeyDown={onEnter}
           />
         </div>
         <div className="field">
-          <label htmlFor="term-mode">{t("detect.terms.mode")}</label>
+          <label htmlFor={`${id}term-mode`}>{t("detect.terms.mode")}</label>
           <select
-            id="term-mode"
+            id={`${id}term-mode`}
             value={draftMode}
             onChange={(event) => {
               setDraftMode(event.target.value as TermMode);
@@ -322,7 +331,7 @@ export function DetectPanel({
           <p className="hint">{t("detect.terms.patternHint")}</p>
         )}
         {draftError && (
-          <p id="term-error" className="error" role="alert">
+          <p id={`${id}term-error`} className="error" role="alert">
             {t(draftError, {
               max:
                 draftError === "detect.terms.errors.limit"
@@ -339,7 +348,7 @@ export function DetectPanel({
           {t("detect.terms.add")}
         </button>
         <p className="visually-hidden" role="status">
-          {termAnnouncement}
+          {termAnnouncement && t(...termAnnouncement)}
         </p>
         {terms.length > 0 && (
           <ul

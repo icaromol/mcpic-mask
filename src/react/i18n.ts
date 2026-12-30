@@ -25,10 +25,11 @@ export const i18n = createI18n(
 
 export const { defaultLabels, savedLocale, setLocale, chooseLocale } = i18n;
 
-/** Text the host sets for one editor. */
+/** What the host sets for one editor. */
 export const HostText: Context<{
   locale?: Locale | undefined;
   linkErrorMessage?: string | undefined;
+  ocrBase?: string | undefined;
 }> = createContext({});
 
 export function useTranslation() {

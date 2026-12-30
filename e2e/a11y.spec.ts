@@ -123,7 +123,7 @@ for (const locale of locales) {
           .selectOption({ label: termLabels[locale].regex });
         await input.fill("(unclosed");
         await input.press("Enter");
-        await expect(page.locator("#term-error")).toBeVisible();
+        await expect(page.locator('[id$="term-error"]')).toBeVisible();
         await expect(page.locator(".terms-list li")).toHaveCount(1);
         await expectNoSeriousViolations(page);
       });
