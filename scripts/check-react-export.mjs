@@ -65,12 +65,24 @@ function selectorsOf(list) {
 
 // True when the selector picks .mask-editor or something inside it.
 function insideEditor(selector) {
-  // What is left in parentheses or brackets says nothing about where the element is.
-  let flat = selector.replace(/:(is|where)\(\.mask-editor\)/g, ".mask-editor");
+  // What is left in parentheses or brackets says nothing about where the element is,
+  // except an :is() or :where() whose every alternative is a compound with .mask-editor.
+  let flat = selector.replace(/\[[^\]]*\]/g, "[]");
   let before;
   do {
     before = flat;
-    flat = flat.replace(/\([^()]*\)|\[[^\]]*\]/g, "");
+    flat = flat.replace(
+      /(:(?:is|where))?\(([^()]*)\)/g,
+      (_, pseudo = "", args) =>
+        pseudo &&
+        args
+          .split(",")
+          .every((part) =>
+            /^[^\s>+~]*\.mask-editor(?![\w-])[^\s>+~]*$/.test(part.trim()),
+          )
+          ? ".mask-editor"
+          : pseudo,
+    );
   } while (flat !== before);
   // Compounds at the even indexes, the combinator that follows each at the odd ones.
   const parts = flat.split(/\s*([>+~])\s*|\s+/);

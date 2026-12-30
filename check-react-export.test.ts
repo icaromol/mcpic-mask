@@ -41,6 +41,11 @@ describe("check-react-export", () => {
         ".dark .mask-editor > a",
         ".mask-editor.wide:not(.x) li + li",
         ":is(.mask-editor):hover",
+        ":where(.mask-editor.wide) button",
+        ":is(.mask-editor:hover) a",
+        ":is(.mask-editor.wide, .mask-editor:not(.x, .y)) a",
+        ':where(.mask-editor[data-state="a, b"]) a',
+        ":is(:where(.mask-editor.wide):focus) a",
       ]
         .join(",")
         .concat("{color:red}"),
@@ -56,6 +61,13 @@ describe("check-react-export", () => {
     ".mask-editor-like",
     'a[title=".mask-editor"]',
     "body:has(.mask-editor)",
+    ":is(.mask-editor, body) button",
+    ":is(.mask-editor, [hidden]) button",
+    ":where(.mask-editor-like) a",
+    ":is(body:not(.mask-editor)) a",
+    ":is(body:has(.mask-editor)) a",
+    ':where(a[title=".mask-editor"]) b',
+    "body:not(:is(.mask-editor.wide)) a",
   ])("rejects %s", (selector) => {
     const result = check(`${selector}{color:red}`);
     expect(result.status).toBe(1);
