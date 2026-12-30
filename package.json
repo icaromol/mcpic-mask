@@ -75,6 +75,7 @@
     "preview:e2e": "vite preview --outDir dist-e2e --port 4173 --strictPort",
     "corpus:generate": "node corpus/generate.ts",
     "build:core": "tsdown",
+    "ci:extra": "pnpm size && pnpm audit --audit-level=high && sh scripts/check-docker.sh",
     "prepack": "tsdown",
     "prepare": "tsdown"
   },
